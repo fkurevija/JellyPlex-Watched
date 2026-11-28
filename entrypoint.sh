@@ -7,6 +7,11 @@ set -e
 if [ "$1" = "login" ]; then
     exec python -u main.py "$@"
 fi
+# Fail fast before any groupadd/useradd/chown runs with empty IDs.
+# Unset or empty PUID/PGID must abort startup loudly instead of silently
+# creating/chowning files as root.
+: "${PGID:?PGID must be set}"
+: "${PUID:?PUID must be set}"
 
 # Check if user is root
 if [ "$(id -u)" = '0' ]; then
@@ -35,9 +40,10 @@ if [ "$(id -u)" = '0' ]; then
         fi
     fi
 else
-    # If user is not root, set the PUID and PGID to the current user
-    PUID=$(id -u)
-    PGID=$(id -g)
+    # If user is not root, honor injected PUID/PGID when present so chown
+    # targets the right owner; fall back to the current user otherwise.
+    PUID="${PUID:-$(id -u)}"
+    PGID="${PGID:-$(id -g)}"
 fi
 
 # Offer the optional template when the config directory is writable.
