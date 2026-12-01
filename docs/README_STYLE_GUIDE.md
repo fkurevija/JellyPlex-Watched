@@ -1,6 +1,6 @@
 # README Style Guide for fkurevija Projects
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Date:** December 1, 2026  
 **Applies to:** Blissful, melodarr, ultimate-music-manager, PingRing, BioShot, JellyPlex-Watched
 
@@ -13,9 +13,9 @@ All badges must be wrapped in `<p align="center">` tags and placed immediately a
 
 ```markdown
 <p align="center">
-  [![CI](https://github.com/fkurevija/REPO/actions/workflows/WORKFLOW/badge.svg)](https://github.com/fkurevija/REPO/actions)
-  ![LANGUAGE](https://img.shields.io/badge/...)
-  ![License](https://img.shields.io/badge/...)
+  <a href="https://github.com/fkurevija/REPO/actions"><img src="https://github.com/fkurevija/REPO/actions/workflows/WORKFLOW/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/python-3.8+-2D7044.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License" />
   [Optional Accent Badge]
 </p>
 ```
@@ -33,17 +33,17 @@ All badges must be wrapped in `<p align="center">` tags and placed immediately a
 
 | Language | Hex Color | Style Parameter | Example |
 |----------|-----------|-----------------|---------|
-| Python | `#2D7044` | `style=for-the-badge&logo=python&logoColor=white` | `![Python](https://img.shields.io/badge/python-3.8+-2D7044?style=for-the-badge&logo=python&logoColor=white)` |
-| TypeScript | `#3178C6` | `style=for-the-badge&logo=typescript&logoColor=white` | `![TypeScript](https://img.shields.io/badge/typescript-5.0+-3178C6?style=for-the-badge&logo=typescript&logoColor=white)` |
-| Kotlin | `#7F52FF` | `style=for-the-badge&logo=kotlin&logoColor=white` | `![Kotlin](https://img.shields.io/badge/kotlin-2.4+-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)` |
-| License | `blue` | `style=for-the-badge` | `![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)` |
-| Tests/Coverage | `success` | `style=for-the-badge&logo=pytest&logoColor=white` | `![Tests](https://img.shields.io/badge/tests-100%25-success?style=for-the-badge&logo=pytest&logoColor=white)` |
+| Python | `#2D7044` | `style=for-the-badge&logo=python&logoColor=white` | `<img src="https://img.shields.io/badge/python-3.8+-2D7044.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python" />` |
+| TypeScript | `#3178C6` | `style=for-the-badge&logo=typescript&logoColor=white` | `<img src="https://img.shields.io/badge/typescript-5.0+-3178C6.svg?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />` |
+| Kotlin | `#7F52FF` | `style=for-the-badge&logo=kotlin&logoColor=white` | `<img src="https://img.shields.io/badge/kotlin-2.4+-7F52FF.svg?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />` |
+| License | `blue` | `style=for-the-badge` | `<img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License" />` |
+| Tests/Coverage | `success` | `style=for-the-badge&logo=pytest&logoColor=white` | `<img src="https://img.shields.io/badge/tests-100%25-success.svg?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests" />` |
 
 ### Optional Accent Badges (For repos with ≥75% test coverage)
 
-```markdown
-![Tests](https://img.shields.io/badge/tests-538_cases-success?style=for-the-badge&logo=pytest&logoColor=white)
-![Docker](https://img.shields.io/badge/docker-hub-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+```html
+<img src="https://img.shields.io/badge/tests-538_cases-success.svg?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests" />
+<img src="https://img.shields.io/badge/docker-hub-2496ED.svg?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
 ```
 
 ### Badge Count Requirement
@@ -239,24 +239,22 @@ If your project is **not** AI-generated, this section is optional. If some code/
 ## 8. Markdown Link Format (Mandatory)
 
 ### Rules
-1. **Use inline links for all badges and navigation.**
-   ```markdown
-   [![CI](https://github.com/fkurevija/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/fkurevija/REPO/actions)
-   ![Python](https://img.shields.io/badge/...)
+1. **Use HTML `` tags for badges (never markdown images).**
+   ```html
+   <a href="https://github.com/fkurevija/REPO/actions/workflows/tests.yml"><img src="https://github.com/fkurevija/REPO/actions/workflows/tests.yml/badge.svg" alt="CI" /></a>
+   <img src="https://img.shields.io/badge/python-3.8+-2D7044.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
    ```
 
-2. **Never use reference-style links for badges.**
+2. **Never use markdown image syntax `![alt](url)` for badges.**
    ❌ Bad:
    ```markdown
-   [![CI][ci-badge]][ci-url]
-   
-   [ci-badge]: https://github.com/.../badge.svg
-   [ci-url]: https://github.com/.../actions
+   [![CI](https://github.com/fkurevija/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/fkurevija/REPO/actions)
+   ![Python](https://img.shields.io/badge/python-3.8+-2D7044.svg?style=for-the-badge)
    ```
-   
+
    ✅ Good:
-   ```markdown
-   [![CI](https://github.com/.../badge.svg)](https://github.com/.../actions)
+   ```html
+   <a href="https://github.com/fkurevija/REPO/actions/workflows/tests.yml"><img src="https://github.com/fkurevija/REPO/actions/workflows/tests.yml/badge.svg" alt="CI" /></a>
    ```
 
 3. **Reference-style links allowed for documentation/external links only** (not at repo root; keep below major sections if used).
@@ -299,7 +297,7 @@ markdownlint README.md
 
 ### Badge Count
 ```bash
-grep -E '!\[|!\[' README.md | wc -l
+grep -c '<img src' README.md
 # Expected output: 4 or 5
 ```
 
@@ -328,7 +326,7 @@ sed -n '/^## Installation/,/^## /p' README.md | wc -w
 ## 11. Per-Repo Deviations (Exceptions)
 
 ### Blissful (Python)
-- May include `![Docker](https://img.shields.io/badge/docker-hub-2496ED?style=for-the-badge&logo=docker)` badge (5th badge) due to Docker Compose deployment
+- May include `<img src="https://img.shields.io/badge/docker-hub-2496ED.svg?style=for-the-badge&logo=docker" alt="Docker" />` badge (5th badge) due to Docker Compose deployment
 - Has extensive inline screenshots; this is encouraged
 
 ### melodarr (Python/TypeScript)
