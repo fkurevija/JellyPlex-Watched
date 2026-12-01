@@ -11,7 +11,7 @@
 ### Format
 All badges must be wrapped in `<p align="center">` tags and placed immediately after the main title (before the description paragraph).
 
-```markdown
+```html
 <p align="center">
   <a href="https://github.com/fkurevija/REPO/actions"><img src="https://github.com/fkurevija/REPO/actions/workflows/WORKFLOW/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/python-3.8+-2D7044.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
@@ -239,6 +239,7 @@ If your project is **not** AI-generated, this section is optional. If some code/
 ## 8. Markdown Link Format (Mandatory)
 
 ### Rules
+
 1. **Use HTML `` tags for badges (never markdown images).**
    ```html
    <a href="https://github.com/fkurevija/REPO/actions/workflows/tests.yml"><img src="https://github.com/fkurevija/REPO/actions/workflows/tests.yml/badge.svg" alt="CI" /></a>
@@ -252,12 +253,7 @@ If your project is **not** AI-generated, this section is optional. If some code/
    ![Python](https://img.shields.io/badge/python-3.8+-2D7044.svg?style=for-the-badge)
    ```
 
-   ✅ Good:
-   ```html
-   <a href="https://github.com/fkurevija/REPO/actions/workflows/tests.yml"><img src="https://github.com/fkurevija/REPO/actions/workflows/tests.yml/badge.svg" alt="CI" /></a>
-   ```
-
-3. **Reference-style links allowed for documentation/external links only** (not at repo root; keep below major sections if used).
+3. **Never use reference-style links for badges.**
 
 ---
 
@@ -265,7 +261,7 @@ If your project is **not** AI-generated, this section is optional. If some code/
 
 Before committing README changes, verify:
 
-- [ ] 4-5 badges present in `<p align="center">` wrapper
+- [ ] HTML `<img>` tags with `alt` for all badges (no markdown `![...]`)
 - [ ] All shields.io badges use `style=for-the-badge`
 - [ ] No `style=flat-square` badges remain
 - [ ] CI badge is clickable (GitHub Actions link)
