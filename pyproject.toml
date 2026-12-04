@@ -1,6 +1,9 @@
 [project]
 name = "jellyplex-watched"
 version = "9.1.0"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+
 description = "Sync watched between media servers locally"
 readme = "README.md"
 requires-python = ">=3.12"
