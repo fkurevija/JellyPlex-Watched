@@ -121,5 +121,7 @@ sample.config.yaml       # Example configuration
 ## 8. Forbidden
 
 - Editing generated files, `.env` files, or credentials.
+- Before committing, gitignore any new secret or live config file (`.env`, `config.json`, API keys, tokens). Never commit real credentials — use `.env.example` / `config.sample.yaml` templates instead.
+- Never hard-code user agents, local directories, user secrets, API keys, or other per-deployment values. Store them in `.env` and read at application load or at time of use.
 - Blindly guessing root causes without checking logs or tests.
 - Pushing to a remote repository without explicit approval.
