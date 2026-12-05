@@ -2,6 +2,11 @@
 
 set -e
 
+# `docker run ... login plex` only talks to plex.tv and prints a token, so it
+# skips user setup and configuration loading and works without a config file.
+if [ "$1" = "login" ]; then
+    exec python -u main.py "$@"
+fi
 # Fail fast before any groupadd/useradd/chown runs with empty IDs.
 # Unset or empty PUID/PGID must abort startup loudly instead of silently
 # creating/chowning files as root.
