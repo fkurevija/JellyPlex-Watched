@@ -329,7 +329,8 @@ def test_id_injection_is_neutralized_on_write(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_oversized_response_is_capped_before_parsing():
+@pytest.mark.parametrize("method", ["get", "post"], ids=["get", "post"])
+def test_oversized_response_is_capped_before_parsing(method):
     """A body larger than the cap raises ValueError without parsing JSON."""
     adapter = object.__new__(JellyfinEmby)
     adapter.server_type = "Jellyfin"
@@ -339,16 +340,22 @@ def test_oversized_response_is_capped_before_parsing():
     big_body = b"x" * (_MAX_RESPONSE_BODY_BYTES + 1)
     response = Mock()
     response.status_code = 200
-    response.content = big_body
+    # The old implementation read response.content and called response.json;
+    # leave both inert so this test fails if the streaming path is removed.
+    response.content = b"small"
+    response.json = Mock(side_effect=AssertionError("response.json used"))
 
     def iter_content(chunk_size=1):
         yield big_body
 
     response.iter_content = iter_content
-    adapter.session = SimpleNamespace(get=Mock(return_value=response))
+    if method == "get":
+        adapter.session = SimpleNamespace(get=Mock(return_value=response))
+    else:
+        adapter.session = SimpleNamespace(post=Mock(return_value=response))
 
     with pytest.raises(ValueError, match="exceeds size cap"):
-        adapter.query("/Users/u/Items/i", "get")
+        adapter.query("/Users/u/Items/i", method)
 
 
 def test_normal_response_still_parses():
@@ -357,8 +364,10 @@ def test_normal_response_still_parses():
     adapter.server_settings = SimpleNamespace(baseurl="http://jellyfin")
     adapter.headers = {}
     adapter.app_settings = SimpleNamespace(request_timeout=10)
-    response = SimpleNamespace(status_code=200, content=b'{"Played": true}')
-    response.json = lambda: {"Played": True}
+    response = Mock()
+    response.status_code = 200
+    response.content = b"small"
+    response.json = Mock(side_effect=AssertionError("response.json used"))
 
     def iter_content(chunk_size=1):
         yield b'{"Played": true}'

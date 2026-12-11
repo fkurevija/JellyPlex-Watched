@@ -274,6 +274,8 @@ docker exec -it <container> python main.py login plex
 
 To save the token instead of printing it, redirect on the host with a 077
 umask, e.g. `(umask 077; docker run --rm luigi311/jellyplex-watched:latest login plex > plex.token)`.
+If `plex.token` already exists, remove it first or run `chmod 600 plex.token`
+afterward; redirection preserves the existing file's mode.
 
 The command prints a four-character code. Within 15 minutes, go to
 [plex.tv/link](https://plex.tv/link), sign in with the Plex account that owns
