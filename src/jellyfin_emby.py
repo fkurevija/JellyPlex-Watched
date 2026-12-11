@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import time
 import traceback
@@ -32,13 +33,20 @@ def _encode_path_id(value: object, field: str = "id") -> str:
 
 def _read_json_body(response: requests.Response, operation: str) -> Any:
     """Parse a response body only after enforcing the inbound size cap."""
-    body = response.content
-    if len(body) > _MAX_RESPONSE_BODY_BYTES:
-        raise ValueError(
-            f"{operation} response body exceeds size cap "
-            f"({len(body)} bytes > {_MAX_RESPONSE_BODY_BYTES})"
-        )
-    return response.json()
+    chunks: list[bytes] = []
+    total = 0
+    for chunk in response.iter_content(64 * 1024):
+        if not chunk:
+            continue
+        total += len(chunk)
+        if total > _MAX_RESPONSE_BODY_BYTES:
+            raise ValueError(
+                f"{operation} response body exceeds size cap "
+                f"({_MAX_RESPONSE_BODY_BYTES} bytes)"
+            )
+        chunks.append(chunk)
+    return json.loads(b"".join(chunks))
+
 
 from src.functions import (
     filename_from_any_path,
@@ -195,7 +203,9 @@ class JellyfinEmby:
         """Return whether this adapter's configured version supports position writes."""
         return server_version >= self.partial_update_min_version
 
-    def _write_with_retry(self, operation: Callable[[], Any], label: str = "write") -> None:
+    def _write_with_retry(
+        self, operation: Callable[[], Any], label: str = "write"
+    ) -> None:
         """Run `operation` with bounded retries and exponential backoff.
 
         Transient write failures are retried up to _WRITE_MAX_ATTEMPTS times,
@@ -235,6 +245,7 @@ class JellyfinEmby:
                     self.server_settings.baseurl + query,
                     headers=self.headers,
                     timeout=self.app_settings.request_timeout,
+                    stream=True,
                 )
                 if response.status_code not in [200, 204]:
                     raise requests.HTTPError(
@@ -252,6 +263,7 @@ class JellyfinEmby:
                     headers=self.headers,
                     json=json,
                     timeout=self.app_settings.request_timeout,
+                    stream=True,
                 )
                 if response.status_code not in [200, 204]:
                     raise requests.HTTPError(
@@ -294,7 +306,9 @@ class JellyfinEmby:
         page_limit = 1000
         while True:
             separator = "&" if "?" in base_query else "?"
-            query = f"{base_query}{separator}Limit={page_limit}&StartIndex={start_index}"
+            query = (
+                f"{base_query}{separator}Limit={page_limit}&StartIndex={start_index}"
+            )
             response = self.query(query, "get")
             if not isinstance(response, dict):
                 return None
@@ -360,7 +374,8 @@ class JellyfinEmby:
             except Exception as error:  # noqa: BLE001 - Keep SDK discovery failures isolated to one user.
                 logger.warning(
                     "Skipping library discovery for user {} ({})",
-                    user[0], type(error).__name__,
+                    user[0],
+                    type(error).__name__,
                 )
         return libraries
 
@@ -371,9 +386,7 @@ class JellyfinEmby:
         user_libraries = self.query(f"/Users/{user_id}/Views", "get")
 
         if not user_libraries or not isinstance(user_libraries, dict):
-            logger.error(
-                f"{self.server_type}: Failed to get libraries for {user_name}"
-            )
+            logger.error(f"{self.server_type}: Failed to get libraries for {user_name}")
             return libraries
 
         logger.debug(
@@ -400,9 +413,7 @@ class JellyfinEmby:
                     )
                     continue
 
-                all_types = {
-                    x.get("Type") for x in library_items.get("Items", [])
-                }
+                all_types = {x.get("Type") for x in library_items.get("Items", [])}
                 types = {x for x in all_types if x in ["Movie", "Episode"]}
 
                 if len(types) != 1:
@@ -413,9 +424,7 @@ class JellyfinEmby:
 
                 library_type = types.pop()
 
-                library_type = (
-                    "movies" if library_type == "Movie" else "tvshows"
-                )
+                library_type = "movies" if library_type == "Movie" else "tvshows"
 
             if library_type not in ["movies", "tvshows"]:
                 logger.debug(
@@ -569,8 +578,7 @@ class JellyfinEmby:
         watched = LibraryData(title=library_title)
 
         logger.info(
-            "{} [{}]: Generating catalog-scoped watched state for {} "
-            "in library {}",
+            "{} [{}]: Generating catalog-scoped watched state for {} in library {}",
             self.server_type,
             self.server_settings.name,
             user_name,
@@ -645,11 +653,11 @@ class JellyfinEmby:
                                     viewed_date=datetime.now(UTC),
                                 ),
                             )
-                        if (
-                            not (
-                                media.status.completed
-                                or media.status.time >= WATCHED_TIME_THRESHOLD_MS
-                                or was_previously_watched(media, self.env, self.server_settings.name)
+                        if not (
+                            media.status.completed
+                            or media.status.time >= WATCHED_TIME_THRESHOLD_MS
+                            or was_previously_watched(
+                                media, self.env, self.server_settings.name
                             )
                         ):
                             media = media.model_copy(
@@ -730,11 +738,11 @@ class JellyfinEmby:
                             or episode_item.status.time >= WATCHED_TIME_THRESHOLD_MS
                         ):
                             watched_episode_count += 1
-                        if (
-                            not (
-                                episode_item.status.completed
-                                or episode_item.status.time >= WATCHED_TIME_THRESHOLD_MS
-                                or was_previously_watched(episode_item, self.env, self.server_settings.name)
+                        if not (
+                            episode_item.status.completed
+                            or episode_item.status.time >= WATCHED_TIME_THRESHOLD_MS
+                            or was_previously_watched(
+                                episode_item, self.env, self.server_settings.name
                             )
                         ):
                             episode_item = episode_item.model_copy(
@@ -850,7 +858,9 @@ class JellyfinEmby:
                     if (
                         movie_item.status.completed
                         or movie_item.status.time >= WATCHED_TIME_THRESHOLD_MS
-                        or was_previously_watched(movie_item, self.env, self.server_settings.name)
+                        or was_previously_watched(
+                            movie_item, self.env, self.server_settings.name
+                        )
                     ):
                         watched.movies.append(movie_item)
                     progress.update(index)
@@ -893,7 +903,9 @@ class JellyfinEmby:
                         "get",
                     )
 
-                    if not isinstance(show_episodes, dict) or not isinstance(show_episodes.get("Items"), list):
+                    if not isinstance(show_episodes, dict) or not isinstance(
+                        show_episodes.get("Items"), list
+                    ):
                         logger.debug(
                             f"{self.server_type}: Failed to get episodes for {user_name} {library_title} {show_name}"
                         )
@@ -918,7 +930,9 @@ class JellyfinEmby:
                         if (
                             episode_item.status.completed
                             or episode_item.status.time >= WATCHED_TIME_THRESHOLD_MS
-                            or was_previously_watched(episode_item, self.env, self.server_settings.name)
+                            or was_previously_watched(
+                                episode_item, self.env, self.server_settings.name
+                            )
                         ):
                             episode_mediaitem.append(episode_item)
 
@@ -965,7 +979,8 @@ class JellyfinEmby:
                 users_watched: dict[str, UserData] = {}
             sync_library_names = {normalize_name(name) for name in sync_libraries}
             discovered_types = {
-                normalize_name(name): kind for name, kind in (library_types or {}).items()
+                normalize_name(name): kind
+                for name, kind in (library_types or {}).items()
             }
 
             for user_name, user_id in users.items():
@@ -983,7 +998,9 @@ class JellyfinEmby:
                 for library in all_libraries.get("Items", []):
                     library_id = library.get("Id")
                     library_title = library.get("Name")
-                    library_type = library.get("CollectionType") or discovered_types.get(
+                    library_type = library.get(
+                        "CollectionType"
+                    ) or discovered_types.get(
                         normalize_name(library_title) if library_title else ""
                     )
 
@@ -1038,9 +1055,7 @@ class JellyfinEmby:
                     if user_key not in users_watched:
                         users_watched[user_key] = UserData()
 
-                    users_watched[user_key].libraries[library_title] = (
-                        library_data
-                    )
+                    users_watched[user_key].libraries[library_title] = library_data
 
             return users_watched
         except Exception as e:  # noqa: BLE001 - Keep SDK fetch failures isolated from other users and servers.
@@ -1474,7 +1489,10 @@ class JellyfinEmby:
                             for episode_index, stored_ep in enumerate(
                                 stored_series.episodes
                             ):
-                                if (series_index, episode_index) not in matched_episodes:
+                                if (
+                                    series_index,
+                                    episode_index,
+                                ) not in matched_episodes:
                                     add_outcome(
                                         "uncertain",
                                         stored_ep,
@@ -1484,11 +1502,13 @@ class JellyfinEmby:
                             break
 
                         for jellyfin_episode in jellyfin_episodes.get("Items", []):
-                            jellyfin_episode_identifiers = extract_identifiers_from_item(
-                                self.server_type,
-                                jellyfin_episode,
-                                self.app_settings.generate_guids,
-                                self.app_settings.generate_locations,
+                            jellyfin_episode_identifiers = (
+                                extract_identifiers_from_item(
+                                    self.server_type,
+                                    jellyfin_episode,
+                                    self.app_settings.generate_guids,
+                                    self.app_settings.generate_locations,
+                                )
                             )
                             for episode_index, stored_ep in enumerate(
                                 stored_series.episodes
@@ -1641,9 +1661,7 @@ class JellyfinEmby:
             target_user_normalized = normalize_name(update.target_user)
             resolved_users = [
                 resolved_user
-                for resolved_user in self._resolve_local_users(
-                    source_server_name, user
-                )
+                for resolved_user in self._resolve_local_users(source_server_name, user)
                 if normalize_name(resolved_user[0]) == target_user_normalized
             ]
             if not resolved_users:
