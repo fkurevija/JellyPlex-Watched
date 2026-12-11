@@ -16,3 +16,15 @@ test
 # The server-backed CI checkout is mounted at runtime and must not enter the
 # application image or its published build context.
 JellyPlex-Watched-CI
+
+# Runtime state and local artifacts must not ship in the image.
+log.log
+mark.log
+.jellyplex-watched-state.db
+.coverage
+.pytest_cache
+.ruff_cache
+.mypy_cache
+__pycache__
+plans
+JellyPlex-Watched
