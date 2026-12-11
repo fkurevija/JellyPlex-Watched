@@ -272,6 +272,9 @@ uv run main.py login plex
 docker exec -it <container> python main.py login plex
 ```
 
+To save the token instead of printing it, redirect on the host with a 077
+umask, e.g. `(umask 077; docker run --rm luigi311/jellyplex-watched:latest login plex > plex.token)`.
+
 The command prints a four-character code. Within 15 minutes, go to
 [plex.tv/link](https://plex.tv/link), sign in with the Plex account that owns
 the server, and enter the code. Use the owner's account because
@@ -280,9 +283,11 @@ command then prints the token. Put it on the Plex server's `token:` line in
 `config.yaml`, or pass it with `JPW_SERVER_TOKENS` (see
 [Credentials and named overrides](#credentials-and-named-overrides)). The
 token is the only thing written to standard output, so
-`uv run main.py login plex > plex.token` saves it to a file while the
-instructions still appear in the terminal. Keep the token private: it works
-like a password for your Plex account.
+`(umask 077; uv run main.py login plex > plex.token)` saves it to a file
+while the instructions still appear in the terminal. Create that file with
+mode 600; a plain `>` uses your umask (often 0644), and the token works like
+a password for your Plex account. Don't let it land in terminal or session
+logs.
 
 The token belongs to a new device in your Plex account, listed under
 Authorized Devices in the account settings as JellyPlex-Watched. It doesn't

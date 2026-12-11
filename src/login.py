@@ -59,8 +59,11 @@ def plex_account_name(headers: dict[str, str], token: str) -> str | None:
             USER_URL,
             headers={**headers, "X-Plex-Token": token, "Accept": "application/json"},
             timeout=REQUEST_TIMEOUT_SECONDS,
+            # A redirect would carry X-Plex-Token to another host; never follow one.
+            allow_redirects=False,
         )
-        response.raise_for_status()
+        if response.status_code != 200:
+            return None
         account = response.json()
     except (requests.RequestException, ValueError):
         return None

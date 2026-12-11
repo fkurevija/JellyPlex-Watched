@@ -192,14 +192,27 @@ def test_account_name_sends_the_new_token_with_the_device_headers(
     sent: dict[str, object] = {}
 
     class Response:
+        status_code = 200
+
         def raise_for_status(self) -> None:
             pass
 
         def json(self) -> dict[str, str]:
             return {"username": "plexowner", "title": "Plex Owner"}
 
-    def fake_get(url: str, *, headers: dict[str, str], timeout: float) -> Response:
-        sent.update(url=url, headers=headers, timeout=timeout)
+    def fake_get(
+        url: str,
+        *,
+        headers: dict[str, str],
+        timeout: float,
+        allow_redirects: bool,
+    ) -> Response:
+        sent.update(
+            url=url,
+            headers=headers,
+            timeout=timeout,
+            allow_redirects=allow_redirects,
+        )
         return Response()
 
     monkeypatch.setattr(login.requests, "get", fake_get)
@@ -212,6 +225,27 @@ def test_account_name_sends_the_new_token_with_the_device_headers(
         "X-Plex-Token": LINKED_DEVICE,
         "Accept": "application/json",
     }
+
+
+def test_account_name_does_not_follow_redirects(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, dict[str, object]]] = []
+
+    class Response:
+        status_code = 302
+        headers: ClassVar[dict[str, str]] = {"Location": "https://attacker.example/steal"}
+
+        def raise_for_status(self) -> None:
+            raise requests.HTTPError("redirect")
+
+    def fake_get(url: str, **kwargs: object) -> Response:
+        calls.append((url, kwargs))
+        return Response()
+
+    monkeypatch.setattr(login.requests, "get", fake_get)
+
+    assert login.plex_account_name(login.plex_headers("x"), "token") is None
+    assert len(calls) == 1
+    assert calls[0][1]["allow_redirects"] is False
 
 
 def test_account_name_is_optional_when_plex_tv_fails(
