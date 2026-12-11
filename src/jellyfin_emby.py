@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import time
 import traceback
@@ -32,13 +33,19 @@ def _encode_path_id(value: object, field: str = "id") -> str:
 
 def _read_json_body(response: requests.Response, operation: str) -> Any:
     """Parse a response body only after enforcing the inbound size cap."""
-    body = response.content
-    if len(body) > _MAX_RESPONSE_BODY_BYTES:
-        raise ValueError(
-            f"{operation} response body exceeds size cap "
-            f"({len(body)} bytes > {_MAX_RESPONSE_BODY_BYTES})"
-        )
-    return response.json()
+    chunks: list[bytes] = []
+    total = 0
+    for chunk in response.iter_content(64 * 1024):
+        if not chunk:
+            continue
+        total += len(chunk)
+        if total > _MAX_RESPONSE_BODY_BYTES:
+            raise ValueError(
+                f"{operation} response body exceeds size cap "
+                f"({_MAX_RESPONSE_BODY_BYTES} bytes)"
+            )
+        chunks.append(chunk)
+    return json.loads(b"".join(chunks))
 
 from src.functions import (
     filename_from_any_path,
@@ -232,10 +239,11 @@ class JellyfinEmby:
 
             if query_type == "get":
                 response = self.session.get(
-                    self.server_settings.baseurl + query,
-                    headers=self.headers,
-                    timeout=self.app_settings.request_timeout,
-                )
+                                    self.server_settings.baseurl + query,
+                                    headers=self.headers,
+                                    timeout=self.app_settings.request_timeout,
+                                    stream=True,
+                                )
                 if response.status_code not in [200, 204]:
                     raise requests.HTTPError(
                         f"Query failed with status {response.status_code} {response.reason}",
@@ -248,11 +256,12 @@ class JellyfinEmby:
 
             elif query_type == "post":
                 response = self.session.post(
-                    self.server_settings.baseurl + query,
-                    headers=self.headers,
-                    json=json,
-                    timeout=self.app_settings.request_timeout,
-                )
+                                    self.server_settings.baseurl + query,
+                                    headers=self.headers,
+                                    json=json,
+                                    timeout=self.app_settings.request_timeout,
+                                    stream=True,
+                                )
                 if response.status_code not in [200, 204]:
                     raise requests.HTTPError(
                         f"Query failed with status {response.status_code} {response.reason}",

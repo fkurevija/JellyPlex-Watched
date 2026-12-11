@@ -262,6 +262,11 @@ def test_oversized_response_is_capped_before_parsing():
     response = Mock()
     response.status_code = 200
     response.content = big_body
+
+    def iter_content(chunk_size=1):
+        yield big_body
+
+    response.iter_content = iter_content
     adapter.session = SimpleNamespace(get=Mock(return_value=response))
 
     with pytest.raises(ValueError, match="exceeds size cap"):
@@ -276,6 +281,11 @@ def test_normal_response_still_parses():
     adapter.app_settings = SimpleNamespace(request_timeout=10)
     response = SimpleNamespace(status_code=200, content=b'{"Played": true}')
     response.json = lambda: {"Played": True}
+
+    def iter_content(chunk_size=1):
+        yield b'{"Played": true}'
+
+    response.iter_content = iter_content
     adapter.session = SimpleNamespace(get=Mock(return_value=response))
 
     assert adapter.query("/Users/u/Items/i", "get") == {"Played": True}
