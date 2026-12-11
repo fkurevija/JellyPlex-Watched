@@ -227,12 +227,16 @@ def test_account_name_sends_the_new_token_with_the_device_headers(
     }
 
 
-def test_account_name_does_not_follow_redirects(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_account_name_does_not_follow_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[tuple[str, dict[str, object]]] = []
 
     class Response:
         status_code = 302
-        headers: ClassVar[dict[str, str]] = {"Location": "https://attacker.example/steal"}
+        headers: ClassVar[dict[str, str]] = {
+            "Location": "https://attacker.example/steal"
+        }
 
         def raise_for_status(self) -> None:
             raise requests.HTTPError("redirect")

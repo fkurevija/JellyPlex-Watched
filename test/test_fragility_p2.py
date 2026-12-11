@@ -69,6 +69,7 @@ def _no_op(*_args, **_kwargs) -> None:
 # P2-1 - PlayedItems write verification
 # ---------------------------------------------------------------------------
 
+
 def test_played_items_verification_rejects_played_false(monkeypatch):
     """An explicit Played=false after the write means the outcome is not applied."""
     monkeypatch.setattr("src.jellyfin_emby.record_pending_sync", _no_op)
@@ -84,18 +85,33 @@ def test_played_items_verification_rejects_played_false(monkeypatch):
         if path.endswith("/UserData"):
             reads.append(path)
             return {"Played": False}
-        return {"Items": [{"Id": "item-id", "Name": "Watched", "Path": "/media/watched.mkv", "ProviderIds": {}}]}
+        return {
+            "Items": [
+                {
+                    "Id": "item-id",
+                    "Name": "Watched",
+                    "Path": "/media/watched.mkv",
+                    "ProviderIds": {},
+                }
+            ]
+        }
 
     adapter = _adapter(query)
     outcomes = adapter.update_user_watched(
-        "alice", "alice-id", _library_data(_media_item("Watched", "watched.mkv")),
-        "Movies", "movies-id", False,
+        "alice",
+        "alice-id",
+        _library_data(_media_item("Watched", "watched.mkv")),
+        "Movies",
+        "movies-id",
+        False,
     )
 
     assert len(outcomes) == 1
     assert outcomes[0].status == "failed"
     assert outcomes[0].target_item_id == "item-id"
-    expected_write = "/Users/alice-id/PlayedItems/item-id?datePlayed=2026-01-01T00%3A00%3A00.000Z"
+    expected_write = (
+        "/Users/alice-id/PlayedItems/item-id?datePlayed=2026-01-01T00%3A00%3A00.000Z"
+    )
     assert len(writes) == 3 and all(w == expected_write for w in writes)
     expected_read = "/Users/alice-id/Items/item-id/UserData"
     assert len(reads) == 3 and all(r == expected_read for r in reads)
@@ -111,12 +127,25 @@ def test_played_items_verification_accepts_played_true(monkeypatch):
             return None
         if path.endswith("/UserData"):
             return {"Played": True}
-        return {"Items": [{"Id": "item-id", "Name": "Watched", "Path": "/media/watched.mkv", "ProviderIds": {}}]}
+        return {
+            "Items": [
+                {
+                    "Id": "item-id",
+                    "Name": "Watched",
+                    "Path": "/media/watched.mkv",
+                    "ProviderIds": {},
+                }
+            ]
+        }
 
     adapter = _adapter(query)
     outcomes = adapter.update_user_watched(
-        "alice", "alice-id", _library_data(_media_item("Watched", "watched.mkv")),
-        "Movies", "movies-id", False,
+        "alice",
+        "alice-id",
+        _library_data(_media_item("Watched", "watched.mkv")),
+        "Movies",
+        "movies-id",
+        False,
     )
 
     assert [o.status for o in outcomes] == ["applied"]
@@ -143,8 +172,12 @@ def test_played_items_verification_opaque_shape_is_not_blocking(monkeypatch):
 
     adapter = _adapter(query)
     outcomes = adapter.update_user_watched(
-        "alice", "alice-id", _library_data(_media_item("Watched", "watched.mkv")),
-        "Movies", "movies-id", False,
+        "alice",
+        "alice-id",
+        _library_data(_media_item("Watched", "watched.mkv")),
+        "Movies",
+        "movies-id",
+        False,
     )
 
     assert [o.status for o in outcomes] == ["applied"]
@@ -154,14 +187,25 @@ def test_played_items_verification_opaque_shape_is_not_blocking(monkeypatch):
 # P2-2 - Bounded retries; one failure does not abort the batch
 # ---------------------------------------------------------------------------
 
+
 def test_retry_on_500_then_success_and_batch_continues(monkeypatch):
     """First write 500s three times then succeeds; the second item is still applied."""
     monkeypatch.setattr("src.jellyfin_emby.record_pending_sync", _no_op)
     monkeypatch.setattr("src.jellyfin_emby.log_marked", _no_op)
 
     server_items = [
-        {"Id": "item-1", "Name": "First", "Path": "/media/first.mkv", "ProviderIds": {}},
-        {"Id": "item-2", "Name": "Second", "Path": "/media/second.mkv", "ProviderIds": {}},
+        {
+            "Id": "item-1",
+            "Name": "First",
+            "Path": "/media/first.mkv",
+            "ProviderIds": {},
+        },
+        {
+            "Id": "item-2",
+            "Name": "Second",
+            "Path": "/media/second.mkv",
+            "ProviderIds": {},
+        },
     ]
     calls: list[tuple[str, str]] = []
 
@@ -185,20 +229,37 @@ def test_retry_on_500_then_success_and_batch_continues(monkeypatch):
         ],
     )
     outcomes = adapter.update_user_watched(
-        "alice", "alice-id", stored, "Movies", "movies-id", False,
+        "alice",
+        "alice-id",
+        stored,
+        "Movies",
+        "movies-id",
+        False,
     )
 
     assert [o.status for o in outcomes] == ["failed", "applied"]
     assert [o.target_item_id for o in outcomes] == ["item-1", "item-2"]
     # Retry happened: item-1 posted 3 times, item-2 once.
     posts = [c for c in calls if c[1] == "post"]
-    assert posts.count(("/Users/alice-id/PlayedItems/item-1?datePlayed=2026-01-01T00%3A00%3A00.000Z", "post")) == 3
-    assert ("/Users/alice-id/PlayedItems/item-2?datePlayed=2026-01-01T00%3A00%3A00.000Z", "post") in posts
+    assert (
+        posts.count(
+            (
+                "/Users/alice-id/PlayedItems/item-1?datePlayed=2026-01-01T00%3A00%3A00.000Z",
+                "post",
+            )
+        )
+        == 3
+    )
+    assert (
+        "/Users/alice-id/PlayedItems/item-2?datePlayed=2026-01-01T00%3A00%3A00.000Z",
+        "post",
+    ) in posts
 
 
 # ---------------------------------------------------------------------------
 # P2-4 - ID validation and URL encoding
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize(
     "bad_id",
@@ -211,8 +272,13 @@ def test_encode_path_id_rejects_injection_ids(bad_id):
 
 @pytest.mark.parametrize(
     "good_id, expected",
-    [("550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440000"),
-     ("Item.Name", "Item.Name")],
+    [
+        (
+            "550e8400-e29b-41d4-a716-446655440000",
+            "550e8400-e29b-41d4-a716-446655440000",
+        ),
+        ("Item.Name", "Item.Name"),
+    ],
 )
 def test_encode_path_id_encodes_valid_ids(good_id, expected):
     assert _encode_path_id(good_id, "item_id") == expected
@@ -228,28 +294,40 @@ def test_id_injection_is_neutralized_on_write(monkeypatch):
     def query(path: str, method: str, **_kwargs):
         touched.append(path)
         if method == "get":
-            return {"Items": [
-                {"Id": "../../../etc/passwd", "Name": "X", "Path": "/media/x.mkv",
-                 "ProviderIds": {}}
-            ]}
+            return {
+                "Items": [
+                    {
+                        "Id": "../../../etc/passwd",
+                        "Name": "X",
+                        "Path": "/media/x.mkv",
+                        "ProviderIds": {},
+                    }
+                ]
+            }
         return None
 
     adapter = _adapter(query)
     outcomes = adapter.update_user_watched(
-        "alice", "alice-id",
+        "alice",
+        "alice-id",
         _library_data(_media_item("X", "x.mkv")),
-        "Movies", "movies-id", False,
+        "Movies",
+        "movies-id",
+        False,
     )
 
     assert [o.status for o in outcomes] == ["failed"]
     # No write request was ever made with the injection id.
     assert not any("/etc/passwd" in t for t in touched)
-    assert not any(t.startswith("/Users/alice-id/PlayedItems/../../../") for t in touched)
+    assert not any(
+        t.startswith("/Users/alice-id/PlayedItems/../../../") for t in touched
+    )
 
 
 # ---------------------------------------------------------------------------
 # P2-5 - Inbound response body size cap
 # ---------------------------------------------------------------------------
+
 
 def test_oversized_response_is_capped_before_parsing():
     """A body larger than the cap raises ValueError without parsing JSON."""
@@ -295,15 +373,14 @@ def test_normal_response_still_parses():
 # P2-6 - Error logs exclude the results payload
 # ---------------------------------------------------------------------------
 
+
 def test_query_error_log_excludes_results_payload(monkeypatch):
     adapter = object.__new__(JellyfinEmby)
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(baseurl="http://jellyfin")
     adapter.headers = {}
     adapter.app_settings = SimpleNamespace(request_timeout=10)
-    adapter.session = SimpleNamespace(
-        get=Mock(side_effect=ConnectionError("boom"))
-    )
+    adapter.session = SimpleNamespace(get=Mock(side_effect=ConnectionError("boom")))
 
     records: list[str] = []
     handler_id = logger.add(
