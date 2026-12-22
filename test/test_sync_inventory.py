@@ -56,11 +56,13 @@ def test_inventory_retains_accessible_fanout_and_fetches_once(reverse):
         blacklist_libraries=["Blocked"],
     )
     plex = object.__new__(Plex)
+    plex._env = {}
     plex.server_settings = settings.plex[0]
     user = Mock(spec=MyPlexUser, username=None, title="FAMILY")
     plex.users = [user]
     plex.get_user_libraries = Mock(return_value={"TV": "show", "Blocked": "movie"})
     jf = object.__new__(Jellyfin)
+    jf._env = {}
     jf.server_settings = settings.jellyfin[0]
     jf.users = {"Alice": "a", "Bob": "b"}
     jf.get_user_libraries = Mock(
@@ -70,6 +72,7 @@ def test_inventory_retains_accessible_fanout_and_fetches_once(reverse):
         ]
     )
     empty = object.__new__(Emby)
+    empty._env = {}
     empty.server_settings = EmbySettings.model_validate(
         {"name": "empty", "baseurl": "http://empty", "token": "synthetic"}
     )
@@ -92,9 +95,16 @@ def test_inventory_retains_accessible_fanout_and_fetches_once(reverse):
 @pytest.mark.parametrize("same_direction", [False, True])
 def test_user_and_library_rules_can_enable_directions_independently(same_direction):
     settings = settings_override(
-        plex=[{"name": "plex-main", "baseurl": "http://plex", "token": "x", "sync_to": []}],
+        plex=[
+            {"name": "plex-main", "baseurl": "http://plex", "token": "x", "sync_to": []}
+        ],
         jellyfin=[
-            {"name": "jellyfin-main", "baseurl": "http://jf", "token": "x", "sync_to": []}
+            {
+                "name": "jellyfin-main",
+                "baseurl": "http://jf",
+                "token": "x",
+                "sync_to": [],
+            }
         ],
         user_sync_rules=[
             {"users": ["alice"], "from": "plex-main", "to": "jellyfin-main"}
@@ -110,6 +120,7 @@ def test_user_and_library_rules_can_enable_directions_independently(same_directi
     servers = []
     for name in ["plex-main", "jellyfin-main"]:
         server = object.__new__(Jellyfin)
+        server._env = {}
         server.server_settings = settings.jellyfin[0].model_copy(update={"name": name})
         server.users = {"alice": "a"}
         server.get_user_libraries = Mock(return_value={"Movies": "movies"})
@@ -122,6 +133,7 @@ def test_user_and_library_rules_can_enable_directions_independently(same_directi
 
 def test_jellyfin_library_discovery_is_user_scoped_and_handles_custom_types():
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.server_type = "Jellyfin"
     server.query = Mock(
         side_effect=[
@@ -145,6 +157,7 @@ def test_jellyfin_library_discovery_is_user_scoped_and_handles_custom_types():
 
 def test_plex_library_discovery_uses_shared_user_access():
     server = object.__new__(Plex)
+    server._env = {}
     server.admin_user = Mock(spec=MyPlexAccount)
     server.plex = Mock(spec=PlexServer, machineIdentifier="server")
     server.base_url = "http://plex"
@@ -162,6 +175,7 @@ def test_plex_library_discovery_uses_shared_user_access():
 
 def test_plex_user_library_sizes_uses_size_only_section_queries():
     server = object.__new__(Plex)
+    server._env = {}
     admin = Mock(spec=MyPlexUser)
     section = SimpleNamespace(
         title="Movies",
@@ -178,6 +192,7 @@ def test_plex_user_library_sizes_uses_size_only_section_queries():
 
 def test_jellyfin_user_library_sizes_queries_item_counts_by_library_type():
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.query = Mock(
         side_effect=[
             {
@@ -212,6 +227,7 @@ def test_jellyfin_user_library_sizes_queries_item_counts_by_library_type():
 def test_discovery_failure_does_not_discard_healthy_scopes(failure_stage):
     settings = settings_override()
     plex = object.__new__(Plex)
+    plex._env = {}
     plex.server_settings = settings.plex[0]
     plex.admin_user = Mock(spec=MyPlexAccount)
     plex.plex = Mock(spec=PlexServer, machineIdentifier="server")
@@ -233,6 +249,7 @@ def test_discovery_failure_does_not_discard_healthy_scopes(failure_stage):
     if failure_stage == "token":
         failed.get_token.side_effect = RuntimeError("token failed")
     jf = object.__new__(Jellyfin)
+    jf._env = {}
     jf.server_settings = settings.jellyfin[0]
     jf.get_user_libraries = Mock(return_value={"Movies": "movies"})
     result = generate_sync_inventory(
@@ -246,6 +263,7 @@ def test_discovery_failure_does_not_discard_healthy_scopes(failure_stage):
 
 def test_server_library_discovery_preserves_results_after_user_failure():
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.users = {"first": "1", "failed": "2", "last": "3"}
     server.get_user_libraries = Mock(
         side_effect=[

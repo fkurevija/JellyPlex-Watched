@@ -21,6 +21,6 @@ def test_lookup_named_matches_names_with_stray_whitespace() -> None:
 def test_settings_user_fanout_ignores_stray_whitespace() -> None:
     settings = settings_override()
 
-    assert settings.sync_targets_for_user(
-        "plex-main", " ALICE ", "jellyfin-main"
-    ) == [" ALICE "]
+    assert settings.sync_targets_for_user("plex-main", " ALICE ", "jellyfin-main") == [
+        " ALICE "
+    ]

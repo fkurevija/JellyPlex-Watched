@@ -47,7 +47,9 @@ def test_adapter_rejects_missing_or_invalid_server_metadata(adapter, response, f
         (Emby, "4.4.0", True),
     ],
 )
-def test_adapter_initializes_typed_metadata_and_partial_support(adapter, version, partial):
+def test_adapter_initializes_typed_metadata_and_partial_support(
+    adapter, version, partial
+):
     settings = settings_override(
         emby=[{"name": "emby-main", "baseurl": "http://emby", "token": "synthetic"}]
     )
@@ -55,7 +57,9 @@ def test_adapter_initializes_typed_metadata_and_partial_support(adapter, version
     with (
         patch.object(JellyfinEmby, "get_users", return_value={}),
         patch.object(
-            JellyfinEmby, "query", return_value={"ServerName": "Test", "Version": version}
+            JellyfinEmby,
+            "query",
+            return_value={"ServerName": "Test", "Version": version},
         ),
     ):
         server = adapter(settings, config)
@@ -67,6 +71,7 @@ def test_adapter_initializes_typed_metadata_and_partial_support(adapter, version
 
 def test_plex_skips_non_admin_accounts_without_aborting_other_users():
     server = object.__new__(Plex)
+    server._env = {}
     server.app_settings = settings_override()
     server.admin_user = Mock(spec=MyPlexAccount, username="admin", title="Admin")
     server.plex = Mock(spec=PlexServer, machineIdentifier="server")
@@ -83,4 +88,6 @@ def test_plex_skips_non_admin_accounts_without_aborting_other_users():
 
     assert result is existing
     shared.get_token.assert_called_once_with("server")
-    server.login.assert_called_once_with("http://plex", "synthetic-token", None, None, None)
+    server.login.assert_called_once_with(
+        "http://plex", "synthetic-token", None, None, None
+    )

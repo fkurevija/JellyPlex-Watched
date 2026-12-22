@@ -37,7 +37,12 @@ def make_settings(directions=None, **overrides):
     return settings_override(
         plex=[],
         jellyfin=[
-            {"name": name, "baseurl": f"http://{name}", "token": "x", "sync_to": targets}
+            {
+                "name": name,
+                "baseurl": f"http://{name}",
+                "token": "x",
+                "sync_to": targets,
+            }
             for name, targets in directions.items()
         ],
         **overrides,
@@ -48,6 +53,7 @@ def make_servers(settings: AppSettings):
     servers = {}
     for config in settings.jellyfin:
         server = object.__new__(Jellyfin)
+        server._env = {}
         server.server_settings = config
         server.app_settings = settings
         server.server_type = "Jellyfin"
@@ -66,8 +72,7 @@ def movie(name="shared", *, time=0, completed=True, date=0, **identifiers):
         status=WatchedStatus(
             completed=completed,
             time=time,
-            viewed_date=datetime(2026, 1, 1, tzinfo=UTC)
-            + timedelta(seconds=date),
+            viewed_date=datetime(2026, 1, 1, tzinfo=UTC) + timedelta(seconds=date),
         ),
     )
 
@@ -459,8 +464,10 @@ def test_unwatched_catalog_baseline_contributes_target_identifiers_only():
         ],
     )
     plex = object.__new__(Plex)
+    plex._env = {}
     plex.server_settings = settings.plex[0]
     jellyfin = object.__new__(Jellyfin)
+    jellyfin._env = {}
     jellyfin.server_settings = settings.jellyfin[0]
     jellyfin_item = MediaItem(
         identifiers=MediaIdentifiers(
@@ -516,8 +523,10 @@ def test_unwatched_catalog_source_does_not_generate_updates():
         ],
     )
     plex = object.__new__(Plex)
+    plex._env = {}
     plex.server_settings = settings.plex[0]
     jellyfin = object.__new__(Jellyfin)
+    jellyfin._env = {}
     jellyfin.server_settings = settings.jellyfin[0]
     unknown = movie(completed=False, time=0)
 
@@ -577,9 +586,7 @@ def test_main_plans_chain_without_waiting_for_intermediate_receipts(
 
 
 def test_main_trace_serializes_watched_history_and_relay_plan(monkeypatch):
-    settings = make_settings(
-        {"a": ["b"], "b": ["c"], "c": []}, debug_level="TRACE"
-    )
+    settings = make_settings({"a": ["b"], "b": ["c"], "c": []}, debug_level="TRACE")
     servers = make_servers(settings)
     item = movie(time=30_000, completed=False)
     watched = {
@@ -610,9 +617,7 @@ def test_main_trace_serializes_watched_history_and_relay_plan(monkeypatch):
         logger.remove(sink)
 
     traces = {
-        message.record["message"]: json.loads(
-            message.record["extra"]["formatted_data"]
-        )
+        message.record["message"]: json.loads(message.record["extra"]["formatted_data"])
         for message in messages
         if message.record["level"].name == "TRACE"
     }
@@ -857,13 +862,17 @@ def test_relay_preserves_episode_origin_and_resolves_final_hop_aliases():
         user_mappings=[
             {
                 "canonical": "family",
-                "aliases": [{"server": name, "username": f"User {name}"} for name in "abc"],
+                "aliases": [
+                    {"server": name, "username": f"User {name}"} for name in "abc"
+                ],
             }
         ],
         library_mappings=[
             {
                 "canonical": "shows",
-                "aliases": [{"server": name, "library": f"Shows {name}"} for name in "abc"],
+                "aliases": [
+                    {"server": name, "library": f"Shows {name}"} for name in "abc"
+                ],
             }
         ],
     )

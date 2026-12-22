@@ -166,7 +166,9 @@ def _server_entry_dict(entry: Any) -> dict[str, Any]:
     raise ValueError("server credential overrides require server objects")
 
 
-def _server_entries_for_override(data: dict[str, Any], field_name: str) -> list[dict[str, Any]]:
+def _server_entries_for_override(
+    data: dict[str, Any], field_name: str
+) -> list[dict[str, Any]]:
     """Copy one server list so a credential patch preserves its other fields."""
     entries = data.get(field_name)
     if entries is None:
@@ -500,9 +502,7 @@ def _alias_servers_by_canonical(
 ) -> dict[str, set[str]]:
     """Index the servers represented by each canonical mapping."""
     return {
-        normalize_name(mapping.canonical): {
-            alias.server for alias in mapping.aliases
-        }
+        normalize_name(mapping.canonical): {alias.server for alias in mapping.aliases}
         for mapping in mappings
     }
 
@@ -538,9 +538,7 @@ def _validate_rule_direction(
 ) -> None:
     """Validate the server portion shared by user and library rules."""
     if from_server not in server_names:
-        raise ValueError(
-            f"{collection_name}[{index}].from='{from_server}' is unknown."
-        )
+        raise ValueError(f"{collection_name}[{index}].from='{from_server}' is unknown.")
     if to_server not in server_names:
         raise ValueError(f"{collection_name}[{index}].to='{to_server}' is unknown.")
     if from_server == to_server:
@@ -723,11 +721,11 @@ class AppSettings(BaseModel, extra="forbid", hide_input_in_errors=True):
     generate_guids: bool = True
     plex_library_page_size: int | None = Field(
         default=None,
-        description="Page size for iterating Plex library sections; unset fetches every item."
+        description="Page size for iterating Plex library sections; unset fetches every item.",
     )
     plex_library_max_items: int | None = Field(
         default=None,
-        description="Maximum items fetched per library section; unset means no cap."
+        description="Maximum items fetched per library section; unset means no cap.",
     )
     generate_locations: bool = True
 
@@ -826,8 +824,7 @@ class AppSettings(BaseModel, extra="forbid", hide_input_in_errors=True):
         # The alias objects themselves are kept intact (original casing) so
         # sync_targets_for_* returns the real target names the servers expect.
         return {
-            normalize_name(user.canonical): user.aliases
-            for user in self.user_mappings
+            normalize_name(user.canonical): user.aliases for user in self.user_mappings
         }
 
     @cached_property
@@ -860,9 +857,7 @@ class AppSettings(BaseModel, extra="forbid", hide_input_in_errors=True):
         library_rules: set[tuple[str, str, str]] = set()
         for rule in self.library_sync_rules:
             libraries = (
-                {"*"}
-                if rule.libraries == ["*"]
-                else _normalized_names(rule.libraries)
+                {"*"} if rule.libraries == ["*"] else _normalized_names(rule.libraries)
             )
             for library in libraries:
                 library_rules.add((library, rule.from_, rule.to))
@@ -937,7 +932,9 @@ class AppSettings(BaseModel, extra="forbid", hide_input_in_errors=True):
                 f"Duplicate user_mappings.canonical values (case-insensitive): {sorted(dupes)}"
             )
 
-        lib_canonicals = [normalize_name(lib.canonical) for lib in self.library_mappings]
+        lib_canonicals = [
+            normalize_name(lib.canonical) for lib in self.library_mappings
+        ]
         dupes = {c for c, n in Counter(lib_canonicals).items() if n > 1}
         if dupes:
             raise ValueError(
@@ -1491,6 +1488,7 @@ class AppSettings(BaseModel, extra="forbid", hide_input_in_errors=True):
             for a in self._library_aliases_by_canonical.get(canonical, [])
             if a.server == target_server
         ]
+
 
 # ---------------------------------------------------------------------------
 # Environment and YAML source loader

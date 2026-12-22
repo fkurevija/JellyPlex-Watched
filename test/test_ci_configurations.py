@@ -162,11 +162,10 @@ def test_authored_ci_yaml_matches_legacy_fixtures(
         assert _common_values(authored) == _common_values(legacy), stem
         assert _server_values(authored) == _server_values(legacy), stem
         assert {
-            server.name: sorted(server.sync_to)
-            for server in authored.all_servers
-        } == {
-            name: sorted(targets) for name, targets in expected_directions.items()
-        }, stem
+            server.name: sorted(server.sync_to) for server in authored.all_servers
+        } == {name: sorted(targets) for name, targets in expected_directions.items()}, (
+            stem
+        )
         _assert_explicit_mappings(authored)
 
     prefixed = load_settings(

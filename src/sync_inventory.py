@@ -14,7 +14,6 @@ from src.plex import Plex
 from src.settings import AppSettings
 from src.users import combine_user_lists
 from src.watched import (
-    STATE_ENV,
     LibraryData,
     UserData,
     apply_manual_unwatched_state,
@@ -29,6 +28,7 @@ def _state_source_name(server) -> str:
     # Distinct per configured server, so two Plex servers keep separate baselines.
     settings = getattr(server, "server_settings", None)
     return getattr(settings, "name", None) or type(server).__name__
+
 
 type ServerUser = MyPlexAccount | MyPlexUser | tuple[str, str]
 
@@ -342,16 +342,14 @@ def fetch_watched_inventory(
     for server, entries in inventory.items():
         watched: dict[str, UserData] = {}
         # Adapters consult the persisted state while reading so previously
-        # watched items that now read as unwatched are retained.
-        state_indexes = STATE_ENV.setdefault("_watched_state_indexes", {})
-        state_index = load_state_index(STATE_ENV, _state_source_name(server))
+        # watched items that now read as unwatched are retained. Each server
+        # owns its env dict (set on the adapter), so per-server indexes and
+        # the current source never clobber another server's snapshot.
+        state_indexes = server.env.setdefault("_watched_state_indexes", {})
+        state_index = load_state_index(server.env, _state_source_name(server))
         state_indexes[_state_source_name(server)] = state_index
-        # Keep the single-source globals current for this server's iteration so
-        # P2-owned adapters (jellyfin_emby) that still read env["_watched_state_*"]
-        # resolve against the right server. plex.py passes source_server explicitly
-        # and does not depend on these globals.
-        STATE_ENV["_watched_state_source"] = _state_source_name(server)
-        STATE_ENV["_watched_state_index"] = state_index
+        server.env["_watched_state_source"] = _state_source_name(server)
+        server.env["_watched_state_index"] = state_index
         for entry in entries:
             if not entry.libraries:
                 continue
@@ -428,7 +426,7 @@ def fetch_watched_inventory(
                 }
             )
         servers_watched[server] = apply_manual_unwatched_state(
-            watched, STATE_ENV, _state_source_name(server)
+            watched, server.env, _state_source_name(server)
         )
         if settings is not None and settings.version_precedence_v2:
             for user_data in servers_watched[server].values():

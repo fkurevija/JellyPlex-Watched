@@ -23,6 +23,7 @@ from src.watched import (
 @pytest.mark.parametrize("adapter_type", [Jellyfin, Emby])
 def test_fetch_uses_each_users_libraries_and_preserves_results_on_failure(adapter_type):
     server = object.__new__(adapter_type)
+    server._env = {}
     alice = UserData(libraries={"Movies": LibraryData(title="Movies")})
     bob = UserData(libraries={"Shows": LibraryData(title="Shows")})
     server.get_watched = Mock(side_effect=[{"alice": alice}, {}, {"bob": bob}])
@@ -52,7 +53,9 @@ def test_fetch_uses_each_users_libraries_and_preserves_results_on_failure(adapte
 
 def test_fetch_keeps_servers_separate_and_preserves_plex_objects():
     first = object.__new__(Plex)
+    first._env = {}
     second = object.__new__(Plex)
+    second._env = {}
     user = Mock(spec=MyPlexUser, username="alice")
     first_data = UserData(libraries={"Movies": LibraryData(title="Movies")})
     second_data = UserData(libraries={"Movies": LibraryData(title="Movies")})
@@ -96,8 +99,10 @@ def test_fetch_uses_smallest_matching_library_as_catalog(
         ],
     )
     small = object.__new__(Jellyfin)
+    small._env = {}
     small.server_settings = settings.jellyfin[0]
     large = object.__new__(Emby)
+    large._env = {}
     large.server_settings = settings.emby[0]
     catalog = LibraryData(title="Movies")
     small.get_user_library_catalog = Mock(
@@ -146,6 +151,7 @@ def test_fetch_uses_smallest_matching_library_as_catalog(
 
 def test_custom_library_uses_discovered_type_and_only_selected_history_is_fetched():
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.server_type = "Jellyfin"
     server.query = Mock(
         return_value={
@@ -176,6 +182,7 @@ def test_custom_library_uses_discovered_type_and_only_selected_history_is_fetche
 def test_unknown_destination_is_skipped_but_empty_history_is_updated(failure):
 
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.server_type = "Jellyfin"
     server.query = Mock(
         return_value={
@@ -223,6 +230,7 @@ def test_unknown_destination_is_skipped_but_empty_history_is_updated(failure):
 @pytest.mark.parametrize("response", [None, {}, {"Items": []}])
 def test_jellyfin_empty_history_is_distinct_from_invalid_response(response):
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.server_type = "Jellyfin"
     server.server_settings = SimpleNamespace(name="jellyfin-test")
     server.query = Mock(return_value=response)
@@ -235,6 +243,7 @@ def test_jellyfin_empty_history_is_distinct_from_invalid_response(response):
 
 def test_plex_failed_library_read_is_not_an_empty_history():
     server = object.__new__(Plex)
+    server._env = {}
     server.server_settings = SimpleNamespace(name="plex-test")
     user_plex = Mock()
     library = Mock(title="Movies", type="movie")
@@ -244,6 +253,7 @@ def test_plex_failed_library_read_is_not_an_empty_history():
 
 def test_missing_selected_library_excludes_incomplete_user():
     server = object.__new__(Jellyfin)
+    server._env = {}
     server.get_watched = Mock(
         return_value={
             "alice": UserData(libraries={"Movies": LibraryData(title="Movies")}),

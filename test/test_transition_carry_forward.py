@@ -22,11 +22,11 @@ REWATCH = datetime(2026, 11, 29, 19, 0, tzinfo=UTC)
 def test_persisted_user_origin_survives_later_cycles(tmp_path) -> None:
     item = MediaItem(
         identifiers=MediaIdentifiers(
-            title="Persistent Origin", locations=("persistent.mkv",), imdb_id="tt1111111"
+            title="Persistent Origin",
+            locations=("persistent.mkv",),
+            imdb_id="tt1111111",
         ),
-        status=WatchedStatus(
-            completed=True, time=0, viewed_date=REWATCH
-        ),
+        status=WatchedStatus(completed=True, time=0, viewed_date=REWATCH),
     )
     env = {"WATCHED_STATE_DB": str(tmp_path / "state.db")}
     initialize_watched_state_db(env)

@@ -166,9 +166,9 @@ def test_legacy_user_mapping_skips_ambiguous_discovery():
         )
         == {}
     )
-    assert combine_user_lists(
-        "plex-main", "jellyfin-main", ["a"], ["b"], settings
-    ) == {"a": ["b"]}
+    assert combine_user_lists("plex-main", "jellyfin-main", ["a"], ["b"], settings) == {
+        "a": ["b"]
+    }
 
 
 def test_adapter_resolvers_return_all_user_and_library_fanout_targets():
@@ -197,6 +197,7 @@ def test_adapter_resolvers_return_all_user_and_library_fanout_targets():
     )
 
     plex_adapter = object.__new__(Plex)
+    plex_adapter._env = {}
     plex_adapter.app_settings = settings
     plex_adapter.server_settings = settings.plex[0].model_copy(
         update={"name": "jellyfin-main"}
@@ -215,6 +216,7 @@ def test_adapter_resolvers_return_all_user_and_library_fanout_targets():
     ) == ["Shows", "Shows Archive"]
 
     jellyfin_adapter = object.__new__(JellyfinEmby)
+    jellyfin_adapter._env = {}
     jellyfin_adapter.app_settings = settings
     jellyfin_adapter.server_settings = settings.jellyfin[0]
     jellyfin_adapter.users = {"alice": "alice-id", "bob": "bob-id"}
@@ -270,9 +272,7 @@ def test_adapters_write_cleanup_pending_fanout_targets(monkeypatch):
     )
     watched = {
         "family": UserData(
-            libraries={
-                "TV Shows": LibraryData(title="TV Shows", movies=[movie])
-            }
+            libraries={"TV Shows": LibraryData(title="TV Shows", movies=[movie])}
         )
     }
     destination_watched = {
@@ -297,23 +297,28 @@ def test_adapters_write_cleanup_pending_fanout_targets(monkeypatch):
         settings,
         average_time=0.0,
     )
-    assert sorted((update.target_user, update.target_library) for update in pending) == [
+    assert sorted(
+        (update.target_user, update.target_library) for update in pending
+    ) == [
         ("alice", "Shows Archive"),
         ("bob", "Shows"),
         ("bob", "Shows Archive"),
     ]
 
     jellyfin_adapter = object.__new__(JellyfinEmby)
+    jellyfin_adapter._env = {}
     jellyfin_adapter.app_settings = settings
     jellyfin_adapter.server_settings = settings.jellyfin[0]
     jellyfin_adapter.server_type = "Jellyfin"
     jellyfin_adapter.users = {"alice": "alice-id", "bob": "bob-id"}
-    jellyfin_adapter.query = Mock(return_value={
-        "Items": [
-            {"Name": "Shows", "Id": "shows-id"},
-            {"Name": "Shows Archive", "Id": "archive-id"},
-        ]
-    })
+    jellyfin_adapter.query = Mock(
+        return_value={
+            "Items": [
+                {"Name": "Shows", "Id": "shows-id"},
+                {"Name": "Shows Archive", "Id": "archive-id"},
+            ]
+        }
+    )
     jellyfin_calls: list[tuple[str, str, str]] = []
 
     def record_jellyfin_write(
@@ -357,6 +362,7 @@ def test_adapters_write_cleanup_pending_fanout_targets(monkeypatch):
     ]
 
     plex_adapter = object.__new__(Plex)
+    plex_adapter._env = {}
     plex_adapter.app_settings = settings
     plex_adapter.server_settings = settings.plex[0].model_copy(
         update={"name": "jellyfin-main"}
@@ -365,18 +371,23 @@ def test_adapters_write_cleanup_pending_fanout_targets(monkeypatch):
     plex_adapter.plex = Mock(spec=PlexServer, machineIdentifier="server")
     plex_adapter.plex.library = Mock()
     plex_adapter.plex.library.sections.return_value = [
-        SimpleNamespace(title="Shows"), SimpleNamespace(title="Shows Archive")
+        SimpleNamespace(title="Shows"),
+        SimpleNamespace(title="Shows Archive"),
     ]
     plex_adapter.base_url = "http://plex"
     plex_adapter.session = None
     monkeypatch.setattr("src.plex.PlexServer", Mock(return_value=plex_adapter.plex))
     plex_adapter.users = [
         Mock(
-            spec=MyPlexUser, username="alice", title="Alice",
+            spec=MyPlexUser,
+            username="alice",
+            title="Alice",
             get_token=Mock(return_value="synthetic-token"),
         ),
         Mock(
-            spec=MyPlexUser, username="bob", title="Bob",
+            spec=MyPlexUser,
+            username="bob",
+            title="Bob",
             get_token=Mock(return_value="synthetic-token"),
         ),
     ]
@@ -427,6 +438,7 @@ def test_jellyfin_receipt_contains_only_confirmed_item_writes(tmp_path):
         mark_file=tmp_path / "mark.log",
     )
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings
     adapter.server_settings = SimpleNamespace(name="jellyfin-ci")
     adapter.server_type = "Jellyfin"
@@ -502,10 +514,7 @@ def test_jellyfin_receipt_contains_only_confirmed_item_writes(tmp_path):
         False,
     )
 
-    assert [
-        (outcome.status, outcome.target_item_id)
-        for outcome in outcomes
-    ] == [
+    assert [(outcome.status, outcome.target_item_id) for outcome in outcomes] == [
         ("applied", "applied-id"),
         ("failed", "failed-id"),
         ("applied", "after-failure-id"),
@@ -534,6 +543,7 @@ def test_jellyfin_marks_watched_episodes_via_played_items(tmp_path, monkeypatch)
         mark_file=tmp_path / "mark.log",
     )
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings
     adapter.server_settings = SimpleNamespace(name="jellyfin-ci")
     adapter.server_type = "Jellyfin"
@@ -653,12 +663,8 @@ def test_destination_receipts_do_not_remap_crossed_identities():
         ),
     )
     cache = {
-        "alice": UserData(
-            libraries={"Shows": LibraryData(title="Shows")}
-        ),
-        "charlie": UserData(
-            libraries={"Shows": LibraryData(title="Shows")}
-        ),
+        "alice": UserData(libraries={"Shows": LibraryData(title="Shows")}),
+        "charlie": UserData(libraries={"Shows": LibraryData(title="Shows")}),
     }
     receipt = WatchedWriteOutcome(
         status="applied",
@@ -723,13 +729,12 @@ def test_adapter_requires_library_authorization_for_each_write():
     """A permitted user cannot write a library filtered by policy."""
     settings = settings_override(blacklist_libraries=["TV Shows"])
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings
     adapter.server_settings = settings.jellyfin[0]
     adapter.server_type = "Jellyfin"
     adapter.users = {"alice": "alice-id"}
-    adapter.query = Mock(return_value={
-        "Items": [{"Name": "TV Shows", "Id": "tv-id"}]
-    })
+    adapter.query = Mock(return_value={"Items": [{"Name": "TV Shows", "Id": "tv-id"}]})
     writes: list[str] = []
 
     def record_write(
@@ -748,11 +753,7 @@ def test_adapter_requires_library_authorization_for_each_write():
     )
 
     updated = adapter.update_watched(
-        {
-            "alice": UserData(
-                libraries={"TV Shows": LibraryData(title="TV Shows")}
-            )
-        },
+        {"alice": UserData(libraries={"TV Shows": LibraryData(title="TV Shows")})},
         "plex-main",
     )
 
@@ -763,6 +764,7 @@ def test_adapter_requires_library_authorization_for_each_write():
 def test_jellyfin_watched_includes_played_series_with_zero_aggregate_count():
     """A played custom series is read even when Jellyfin reports a 0/0 aggregate."""
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings_override()
     adapter.server_settings = SimpleNamespace(name="jellyfin-ci")
     adapter.server_type = "Jellyfin"
@@ -816,6 +818,7 @@ def test_jellyfin_watched_includes_played_series_with_zero_aggregate_count():
 
 def test_jellyfin_movie_fetch_requests_full_user_data():
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings_override()
     adapter.server_settings = SimpleNamespace(name="jellyfin-ci")
     adapter.server_type = "Jellyfin"
@@ -844,14 +847,16 @@ def test_jellyfin_movie_fetch_requests_full_user_data():
         "Movies",
     )
 
-    assert "Fields=ItemCounts,ProviderIds,Path,UserData,UserDataLastPlayedDate" in (
-        query_paths[0]
+    assert (
+        "Fields=ItemCounts,ProviderIds,Path,UserData,UserDataLastPlayedDate"
+        in (query_paths[0])
     )
     assert watched.movies[0].status.completed
 
 
 def test_jellyfin_catalog_fetch_searches_only_catalog_movies():
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings_override(generate_guids=True)
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(name="jellyfin-target")
@@ -893,6 +898,7 @@ def test_jellyfin_catalog_fetch_searches_only_catalog_movies():
 
 def test_jellyfin_catalog_keeps_unwatched_movie_as_identity_baseline():
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings_override(generate_guids=True)
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(name="jellyfin-target")
@@ -934,6 +940,7 @@ def test_jellyfin_catalog_keeps_unwatched_movie_as_identity_baseline():
 
 def test_jellyfin_catalog_fetch_limits_episodes_to_catalog_show():
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings_override(generate_guids=True)
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(name="jellyfin-target")

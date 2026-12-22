@@ -48,6 +48,7 @@ def _media_item(title: str, location: str, completed: bool = True) -> MediaItem:
 def _adapter(query) -> JellyfinEmby:
     settings = settings_override(dryrun=False)
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings
     adapter.server_settings = SimpleNamespace(name="jellyfin-test")
     adapter.server_type = "Jellyfin"
@@ -333,6 +334,7 @@ def test_id_injection_is_neutralized_on_write(monkeypatch):
 def test_oversized_response_is_capped_before_parsing(method):
     """A body larger than the cap raises ValueError without parsing JSON."""
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(baseurl="http://jellyfin")
     adapter.headers = {}
@@ -360,6 +362,7 @@ def test_oversized_response_is_capped_before_parsing(method):
 
 def test_normal_response_still_parses():
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(baseurl="http://jellyfin")
     adapter.headers = {}
@@ -385,6 +388,7 @@ def test_normal_response_still_parses():
 
 def test_query_error_log_excludes_results_payload(monkeypatch):
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.server_type = "Jellyfin"
     adapter.server_settings = SimpleNamespace(baseurl="http://jellyfin")
     adapter.headers = {}

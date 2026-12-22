@@ -6,7 +6,9 @@ from pathlib import Path
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Print CI media-server container logs.")
+    parser = argparse.ArgumentParser(
+        description="Print CI media-server container logs."
+    )
     parser.add_argument("directory", type=Path)
     return parser.parse_args()
 

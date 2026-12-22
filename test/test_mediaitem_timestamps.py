@@ -47,7 +47,10 @@ def test_jellyfin_emby_parses_utc_marker_without_replacing_it(server_type):
 def test_jellyfin_emby_played_item_with_resume_point_is_in_progress(server_type):
     media = get_jellyfin_emby_mediaitem(
         server_type,
-        {"Name": "Episode", "UserData": {"Played": True, "PlaybackPositionTicks": 25 * 60 * 10_000_000}},
+        {
+            "Name": "Episode",
+            "UserData": {"Played": True, "PlaybackPositionTicks": 25 * 60 * 10_000_000},
+        },
         False,
         False,
     )
@@ -61,7 +64,10 @@ def test_jellyfin_emby_played_item_with_resume_point_is_in_progress(server_type)
 def test_jellyfin_emby_played_item_with_short_position_stays_completed(server_type):
     media = get_jellyfin_emby_mediaitem(
         server_type,
-        {"Name": "Episode", "UserData": {"Played": True, "PlaybackPositionTicks": 30 * 10_000_000}},
+        {
+            "Name": "Episode",
+            "UserData": {"Played": True, "PlaybackPositionTicks": 30 * 10_000_000},
+        },
         False,
         False,
     )
@@ -83,7 +89,9 @@ def test_played_partial_beats_unplayed_partial_at_same_position():
     when = datetime(2026, 11, 28, 3, 58, tzinfo=UTC)
     played = MediaItem(
         identifiers=MediaIdentifiers(title="Episode"),
-        status=WatchedStatus(completed=False, time=1_637_831, viewed_date=when, played=True),
+        status=WatchedStatus(
+            completed=False, time=1_637_831, viewed_date=when, played=True
+        ),
     )
     unplayed = MediaItem(
         identifiers=MediaIdentifiers(title="Episode"),

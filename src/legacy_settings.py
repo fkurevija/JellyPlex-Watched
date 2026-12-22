@@ -492,7 +492,7 @@ def legacy_env_to_field_dict(env: dict[str, str | None]) -> dict[str, Any]:
 
     if plex_servers:
         out["plex"] = plex_servers
-    elif (plex_tokens := _env_as_list(env.get("PLEX_TOKEN"))):
+    elif plex_tokens := _env_as_list(env.get("PLEX_TOKEN")):
         # A token without a base URL is an override for an already-defined
         # YAML Plex server. The settings model resolves whether there is
         # exactly one eligible target after all higher-priority sources merge.

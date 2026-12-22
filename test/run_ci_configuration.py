@@ -85,7 +85,11 @@ def _run_host(
             check=True,
         )
     if validate:
-        validation_args = [sys.executable, str(ROOT / "test" / "validate_ci_marklog.py"), _CHECK_FLAGS[check]]
+        validation_args = [
+            sys.executable,
+            str(ROOT / "test" / "validate_ci_marklog.py"),
+            _CHECK_FLAGS[check],
+        ]
         if migration:
             validation_args.append("--migration")
         subprocess.run(
@@ -175,7 +179,11 @@ def _run_docker(
     for _ in range(repeat):
         subprocess.run(docker_args, cwd=ROOT, check=True)
     subprocess.run(
-        [sys.executable, str(ROOT / "test" / "validate_ci_marklog.py"), _CHECK_FLAGS[check]],
+        [
+            sys.executable,
+            str(ROOT / "test" / "validate_ci_marklog.py"),
+            _CHECK_FLAGS[check],
+        ],
         cwd=runtime_dir,
         check=True,
     )
@@ -234,7 +242,12 @@ def _run_migration(
     )
     subprocess.run(yaml_only_args, cwd=ROOT, check=True)
     subprocess.run(
-        [sys.executable, str(ROOT / "test" / "validate_ci_marklog.py"), _CHECK_FLAGS[check], "--migration"],
+        [
+            sys.executable,
+            str(ROOT / "test" / "validate_ci_marklog.py"),
+            _CHECK_FLAGS[check],
+            "--migration",
+        ],
         cwd=runtime_dir,
         check=True,
     )
@@ -257,7 +270,9 @@ def _parse_args() -> argparse.Namespace:
         parser.error("--repeat must be at least one")
     if args.migration:
         if args.env_file is None or args.yaml_file is not None:
-            parser.error("migration requires --env-file and does not accept --yaml-file")
+            parser.error(
+                "migration requires --env-file and does not accept --yaml-file"
+            )
     elif args.env_file is None and args.yaml_file is None:
         parser.error("provide --env-file or --yaml-file")
     if args.preserve_state and args.state_dir is None:

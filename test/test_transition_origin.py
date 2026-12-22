@@ -14,7 +14,9 @@ from src.watched import (
 )
 
 NOW = datetime(2026, 11, 29, 20, 0, tzinfo=UTC)
-IDS = MediaIdentifiers(title="Versioned Item", locations=("item.mkv",), imdb_id="tt1000000")
+IDS = MediaIdentifiers(
+    title="Versioned Item", locations=("item.mkv",), imdb_id="tt1000000"
+)
 
 
 def _item(
@@ -41,9 +43,7 @@ def _item(
 
 
 def test_observation_transition_cannot_override_manual_unwatch() -> None:
-    unwatched = _item(
-        False, origin=TransitionOrigin.user, user_at=NOW, manual=True
-    )
+    unwatched = _item(False, origin=TransitionOrigin.user, user_at=NOW, manual=True)
     watched = _item(
         True,
         origin=TransitionOrigin.observation,
@@ -56,9 +56,7 @@ def test_observation_transition_cannot_override_manual_unwatch() -> None:
 
 
 def test_propagated_transition_cannot_override_manual_unwatch() -> None:
-    unwatched = _item(
-        False, origin=TransitionOrigin.user, user_at=NOW, manual=True
-    )
+    unwatched = _item(False, origin=TransitionOrigin.user, user_at=NOW, manual=True)
     watched = _item(
         True,
         origin=TransitionOrigin.propagated,
@@ -67,15 +65,15 @@ def test_propagated_transition_cannot_override_manual_unwatch() -> None:
     )
 
     assert (
-        compare_media_items(watched, unwatched, settings_override(version_precedence_v2=True), 0.0)
+        compare_media_items(
+            watched, unwatched, settings_override(version_precedence_v2=True), 0.0
+        )
         == Ord.B_BETTER
     )
 
 
 def test_genuine_user_rewatch_still_overrides_manual_unwatch() -> None:
-    unwatched = _item(
-        False, origin=TransitionOrigin.user, user_at=NOW, manual=True
-    )
+    unwatched = _item(False, origin=TransitionOrigin.user, user_at=NOW, manual=True)
     watched = _item(
         True,
         origin=TransitionOrigin.user,
@@ -84,19 +82,22 @@ def test_genuine_user_rewatch_still_overrides_manual_unwatch() -> None:
     )
 
     assert (
-        compare_media_items(watched, unwatched, settings_override(version_precedence_v2=True), 0.0)
+        compare_media_items(
+            watched, unwatched, settings_override(version_precedence_v2=True), 0.0
+        )
         == Ord.A_BETTER
     )
 
 
 def test_flag_off_keeps_legacy_timestamp_behavior() -> None:
-    unwatched = _item(
-        False, origin=TransitionOrigin.user, user_at=NOW, manual=True
-    )
+    unwatched = _item(False, origin=TransitionOrigin.user, user_at=NOW, manual=True)
     watched = _item(
         True,
         origin=TransitionOrigin.observation,
         changed_at=NOW + timedelta(seconds=10),
     )
 
-    assert compare_media_items(watched, unwatched, settings_override(), 0.0) == Ord.A_BETTER
+    assert (
+        compare_media_items(watched, unwatched, settings_override(), 0.0)
+        == Ord.A_BETTER
+    )

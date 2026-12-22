@@ -42,7 +42,13 @@ def _seed_v2(db_path: str) -> None:
                (state_key, completed, resume_ms, viewed_date,
                 manual_unwatched_at, state_changed_at, source_server)
                VALUES (?, 0, 0, ?, ?, ?, ?)""",
-            ("manual", VIEWED.isoformat(), MANUAL.isoformat(), MANUAL.isoformat(), "plex-main"),
+            (
+                "manual",
+                VIEWED.isoformat(),
+                MANUAL.isoformat(),
+                MANUAL.isoformat(),
+                "plex-main",
+            ),
         )
         connection.execute(
             """INSERT INTO media_state
@@ -133,7 +139,13 @@ def _seed(db_path: str) -> None:
                (state_key, completed, resume_ms, viewed_date,
                 manual_unwatched_at, state_changed_at, source_server)
                VALUES (?, 0, 0, ?, ?, ?, ?)""",
-            (unwatched_key, VIEWED.isoformat(), MANUAL.isoformat(), MANUAL.isoformat(), "plex-main"),
+            (
+                unwatched_key,
+                VIEWED.isoformat(),
+                MANUAL.isoformat(),
+                MANUAL.isoformat(),
+                "plex-main",
+            ),
         )
         connection.execute(
             """INSERT INTO media_state

@@ -2,8 +2,8 @@
 
 <p align="center">
 <a href="https://github.com/fkurevija/JellyPlex-Watched/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-success.svg?style=for-the-badge" alt="CI" /></a>
-<img src="https://img.shields.io/badge/Python-3.10+-2D7044.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-<img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="License" />
+<img src="https://img.shields.io/badge/Python-3.12+-2D7044.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+<img src="https://img.shields.io/badge/License-GPL--3.0-or--later-blue.svg?style=for-the-badge" alt="License" />
 <img src="https://img.shields.io/badge/Coverage-%E2%89%A575%25-success.svg?style=for-the-badge" alt="Coverage" />
 </p>
 

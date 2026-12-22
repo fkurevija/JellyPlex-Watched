@@ -169,9 +169,7 @@ def resulting_media_item(
     }
     if identifiers is not None:
         updates["identifiers"] = identifiers
-    return media_item.model_copy(
-        update=updates
-    )
+    return media_item.model_copy(update=updates)
 
 
 def _lookup_named[WatchedData](
@@ -232,10 +230,6 @@ def expand_watched_updates(
                     )
     return updates
 
-STATE_ENV: dict[str, Any] = {}
-"""Shared state for the watched-state DB (path from WATCHED_STATE_DB env var,
-per-server in-memory indexes, and the current fetch source)."""
-
 
 def mediaitem_identity_key(item: MediaItem) -> str:
     payload = {
@@ -275,7 +269,9 @@ def watched_state_db_path(env: dict[str, Any] | None) -> str:
 
 
 def legacy_watched_state_path(env: dict[str, Any] | None) -> str:
-    state_path = get_env_value(env, "WATCHED_STATE_FILE", ".jellyplex-watched-state.json")
+    state_path = get_env_value(
+        env, "WATCHED_STATE_FILE", ".jellyplex-watched-state.json"
+    )
     if not os.path.isabs(state_path):
         state_path = os.path.join(os.getcwd(), state_path)
     return state_path
@@ -567,9 +563,7 @@ def verify_watched_state_backup(backup_path: str) -> bool:
         columns = {
             row[1] for row in connection.execute("PRAGMA table_info(media_state)")
         }
-        if not {"state_key", "completed", "resume_ms", "viewed_date"}.issubset(
-            columns
-        ):
+        if not {"state_key", "completed", "resume_ms", "viewed_date"}.issubset(columns):
             return False
         version = connection.execute(
             "SELECT version FROM schema_version ORDER BY version DESC LIMIT 1"
@@ -664,7 +658,9 @@ def _identity_field(identity: dict[str, Any], field: str) -> Any:
     return identity.get(field)
 
 
-def _identity_values(item: MediaItem) -> tuple[tuple[str, ...], str | None, str | None, str | None, tuple[str, str] | None]:
+def _identity_values(
+    item: MediaItem,
+) -> tuple[tuple[str, ...], str | None, str | None, str | None, tuple[str, str] | None]:
     identifiers = item.identifiers
     return (
         tuple(identifiers.locations),
@@ -1272,7 +1268,10 @@ def record_pending_sync(
         # Update DB and the in-memory index on the same connection so the
         # snapshot and the store cannot diverge (no per-item N+1 connects).
         if isinstance(state_index, dict):
-            normalized = ((identity_key, expected[1], expected[2]), json.loads(identity_key))
+            normalized = (
+                (identity_key, expected[1], expected[2]),
+                json.loads(identity_key),
+            )
             identity = normalized[1]
             for location in identity.get("locations", []):
                 state_index["pending"][("location", location)] = normalized
@@ -1353,9 +1352,7 @@ def compare_media_items(
             # unwatch. Observations and our own propagated writes are not
             # user actions, however recent their state_changed_at is.
             other_user_at = to_aware_utc(other_media.status.user_action_at)
-            unwatched_user_at = to_aware_utc(
-                unwatched_media.status.user_action_at
-            )
+            unwatched_user_at = to_aware_utc(unwatched_media.status.user_action_at)
             rewatch_overrides = bool(
                 other_media.status.completed
                 and other_media.status.transition_origin == TransitionOrigin.user
@@ -1378,11 +1375,7 @@ def compare_media_items(
             f"rewatch_overrides={rewatch_overrides}"
         )
         if not rewatch_overrides:
-            return (
-                Ord.A_BETTER
-                if media1.status.manually_unwatched
-                else Ord.B_BETTER
-            )
+            return Ord.A_BETTER if media1.status.manually_unwatched else Ord.B_BETTER
 
     # An unknown incomplete item may have a newly generated viewed date.
     # Completion must take priority unless the item is explicitly manually unwatched.
@@ -1397,9 +1390,11 @@ def compare_media_items(
         return Ord.TIE
 
     # Same resume point, but only one side is marked watched: the watched one wins.
-    if (not media1.status.completed and not media2.status.completed) and abs(
-        media1.status.time - media2.status.time
-    ) <= 10 * 1_000 and media1.status.played != media2.status.played:
+    if (
+        (not media1.status.completed and not media2.status.completed)
+        and abs(media1.status.time - media2.status.time) <= 10 * 1_000
+        and media1.status.played != media2.status.played
+    ):
         return Ord.A_BETTER if media1.status.played else Ord.B_BETTER
 
     # If both are not completed, but their time is within 10 seconds, it's also a tie.
@@ -1537,9 +1532,7 @@ def collapse_versions(items: list[MediaItem]) -> list[MediaItem]:
                 ),
             )
         else:
-            capped = [
-                item for item in group if _version_quality(item) <= 1080
-            ]
+            capped = [item for item in group if _version_quality(item) <= 1080]
             pool = capped or group
             chosen = max(
                 pool,
@@ -1572,7 +1565,11 @@ def merge_mediaitem_data(
         # timestamp (e.g. legacy or freshly observed state).
         m1_changed = media1.status.state_changed_at
         m2_changed = media2.status.state_changed_at
-        if m1_changed is not None and m2_changed is not None and m2_changed > m1_changed:
+        if (
+            m1_changed is not None
+            and m2_changed is not None
+            and m2_changed > m1_changed
+        ):
             return media2
     return media1 if ord_ in (Ord.A_BETTER, Ord.TIE) else media2
 
@@ -1664,8 +1661,7 @@ def merge_destination_watched(
             continue
 
         library_keys = {
-            normalize_name(key): key
-            for key in merged_watched[user_key].libraries
+            normalize_name(key): key for key in merged_watched[user_key].libraries
         }
         library_key = library_keys.get(normalize_name(outcome.target_library))
         if library_key is None:
@@ -1775,8 +1771,10 @@ def find_target_user_keys(
     for target in settings.sync_targets_for_user(
         source_server, source_user, target_server
     ):
-        target_key = target if target in target_watched else target_keys.get(
-            normalize_name(target)
+        target_key = (
+            target
+            if target in target_watched
+            else target_keys.get(normalize_name(target))
         )
         if target_key is not None:
             matched.append(target_key)
@@ -1800,8 +1798,10 @@ def find_target_library_keys(
     for target in settings.sync_targets_for_library(
         source_server, source_library, target_server
     ):
-        target_key = target if target in target_libraries else target_keys.get(
-            normalize_name(target)
+        target_key = (
+            target
+            if target in target_libraries
+            else target_keys.get(normalize_name(target))
         )
         if target_key is not None:
             matched.append(target_key)

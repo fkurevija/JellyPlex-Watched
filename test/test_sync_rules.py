@@ -262,6 +262,7 @@ def test_adapter_authorizes_additive_rules_for_the_concrete_pair(
         blacklist_libraries=["Movies"],
     )
     target = object.__new__(adapter)
+    target._env = {}
     target.app_settings = settings
     target.server_settings = settings.jellyfin[1]
     target.server_type = adapter.__name__
@@ -349,6 +350,7 @@ def test_adapter_checks_resolved_native_type_before_writing(
         whitelist_library_types=["movie", "movies"],
     )
     target = object.__new__(adapter)
+    target._env = {}
     target.app_settings = settings
     target.server_settings = settings.jellyfin[1]
     target.server_type = adapter.__name__
