@@ -220,6 +220,11 @@ class Plex:
             # Token authentication: ``baseurl`` is required (enforced by the
             # settings validator) and is the public configuration field, so use
             # it directly instead of reading plexapi internals.
+            if not server_settings.baseurl:
+                raise ValueError(
+                    f"Plex server '{server_settings.name}' needs a 'baseurl' "
+                    "for token authentication."
+                )
             self.base_url: str = server_settings.baseurl
             self.plex: PlexServer = self.login(
                 self.base_url,
