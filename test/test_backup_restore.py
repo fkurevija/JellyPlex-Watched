@@ -124,7 +124,6 @@ def test_restore_after_partial_schema_loss_recovers_tables(
     assert was_previously_watched(item, _env(db_path)) is True
 
 
-
 def test_restore_rejects_unverified_backup_without_touching_live_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

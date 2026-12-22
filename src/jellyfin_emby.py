@@ -56,7 +56,6 @@ from src.functions import (
 from src.progress import ProgressLogger
 from src.settings import AppSettings, EmbySettings, JellyfinSettings
 from src.watched import (
-    STATE_ENV,
     WATCHED_TIME_THRESHOLD_MS,
     LibraryData,
     MediaIdentifiers,
@@ -161,7 +160,7 @@ def get_mediaitem(
 class JellyfinEmby:
     @property
     def env(self) -> dict:
-        return STATE_ENV
+        return self._env
 
     def __init__(
         self,
@@ -173,6 +172,9 @@ class JellyfinEmby:
     ) -> None:
         self.app_settings: AppSettings = app_settings
         self.server_settings = server_settings
+        # Per-server watched-state context, replacing the old module-level
+        # STATE_ENV global so two servers never share one mutable dict.
+        self._env: dict[str, Any] = {}
 
         if server_type not in ["Jellyfin", "Emby"]:
             raise ValueError(f"Server type {server_type} not supported")

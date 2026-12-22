@@ -27,9 +27,16 @@ def test_fanin_authorizes_each_source_before_coalescing(scope, reverse):
         {"server": "third", scope if scope == "library" else "username": "Merged"},
     ]
     settings = settings_override(
-        plex=[{"name": "plex-main", "baseurl": "http://plex", "token": "x", "sync_to": []}],
+        plex=[
+            {"name": "plex-main", "baseurl": "http://plex", "token": "x", "sync_to": []}
+        ],
         jellyfin=[
-            {"name": "jellyfin-main", "baseurl": "http://jf", "token": "x", "sync_to": []},
+            {
+                "name": "jellyfin-main",
+                "baseurl": "http://jf",
+                "token": "x",
+                "sync_to": [],
+            },
             {"name": "third", "baseurl": "http://third", "token": "x", "sync_to": []},
         ],
         **{

@@ -84,9 +84,7 @@ def _with_matching_aliases(
 def _is_unknown_state(item) -> bool:
     status = item.status
     return (
-        not status.completed
-        and status.manual_unwatched_at is None
-        and status.time == 0
+        not status.completed and status.manual_unwatched_at is None and status.time == 0
     )
 
 
@@ -113,12 +111,12 @@ def _beats_winner(winner, candidate, settings, average_time) -> bool:
     if _is_unknown_state(candidate) and _is_meaningful_state(winner):
         return False
     return (
-        compare_media_items(winner, candidate, settings, average_time)
-        == Ord.B_BETTER
+        compare_media_items(winner, candidate, settings, average_time) == Ord.B_BETTER
     )
 
 
-def _select_candidates(    candidates: list[_Candidate],
+def _select_candidates(
+    candidates: list[_Candidate],
     settings: AppSettings,
     average_time: float,
 ) -> list[_Candidate]:

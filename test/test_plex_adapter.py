@@ -70,9 +70,12 @@ def test_uses_server_token_for_account_apis_by_default(monkeypatch) -> None:
     assert adapter.users == [adapter.admin_user]
 
 
-def test_catalog_scoped_movie_fetch_looks_up_only_catalog_identities(monkeypatch) -> None:
+def test_catalog_scoped_movie_fetch_looks_up_only_catalog_identities(
+    monkeypatch,
+) -> None:
     settings = settings_override()
     adapter = object.__new__(plex_module.Plex)
+    adapter._env = {}
     adapter.app_settings = settings
     adapter.server_settings = SimpleNamespace(name="plex-test")
     section = Mock()
@@ -96,9 +99,7 @@ def test_catalog_scoped_movie_fetch_looks_up_only_catalog_identities(monkeypatch
         title="Movies",
         movies=[
             MediaItem(
-                identifiers=MediaIdentifiers(
-                    title="Adventure Time", tmdb_id="123"
-                ),
+                identifiers=MediaIdentifiers(title="Adventure Time", tmdb_id="123"),
                 status=WatchedStatus(
                     completed=False,
                     time=0,
@@ -130,6 +131,7 @@ def test_catalog_scoped_movie_fetch_looks_up_only_catalog_identities(monkeypatch
 
 def test_catalog_scoped_movie_fetch_keeps_unwatched_identity_baseline(monkeypatch):
     adapter = object.__new__(plex_module.Plex)
+    adapter._env = {}
     adapter.app_settings = settings_override()
     adapter.server_settings = SimpleNamespace(name="plex-test")
     candidate = SimpleNamespace(
@@ -176,6 +178,7 @@ def test_catalog_scoped_movie_fetch_keeps_unwatched_identity_baseline(monkeypatc
 
 def test_catalog_scoped_movie_fetch_rejects_title_only_nonmatches(monkeypatch) -> None:
     adapter = object.__new__(plex_module.Plex)
+    adapter._env = {}
     adapter.app_settings = settings_override()
     adapter.server_settings = SimpleNamespace(name="plex-test")
     candidate = SimpleNamespace(
@@ -199,9 +202,7 @@ def test_catalog_scoped_movie_fetch_rejects_title_only_nonmatches(monkeypatch) -
         title="Movies",
         movies=[
             MediaItem(
-                identifiers=MediaIdentifiers(
-                    title="Adventure Time", tmdb_id="123"
-                ),
+                identifiers=MediaIdentifiers(title="Adventure Time", tmdb_id="123"),
                 status=WatchedStatus(
                     completed=False,
                     time=0,

@@ -22,7 +22,6 @@ from src.functions import (
 from src.progress import ProgressLogger
 from src.settings import AppSettings, PlexSettings
 from src.watched import (
-    STATE_ENV,
     WATCHED_TIME_THRESHOLD_MS,
     LibraryData,
     MediaIdentifiers,
@@ -90,9 +89,7 @@ def extract_identifiers_from_item(
 
     if generate_guids and not guids:
         location_text = (
-            f", locations: {' '.join(item.locations)}"
-            if generate_locations
-            else ""
+            f", locations: {' '.join(item.locations)}" if generate_locations else ""
         )
         logger.debug(
             f"Plex: {item.title} has no guids{location_text}",
@@ -193,7 +190,7 @@ def _search_library_items(
 class Plex:
     @property
     def env(self) -> dict:
-        return STATE_ENV
+        return self._env
 
     def __init__(
         self,
@@ -203,6 +200,9 @@ class Plex:
     ) -> None:
         self.app_settings: AppSettings = app_settings
         self.server_settings = server_settings
+        # Per-server watched-state context, replacing the old module-level
+        # STATE_ENV global so two servers never share one mutable dict.
+        self._env: dict[str, Any] = {}
 
         # Name JellyPlex-Watched, not plexapi, in the requests below and in
         # the token's device record on plex.tv.
@@ -217,32 +217,52 @@ class Plex:
         self.session = session
 
         if server_settings.token:
+            # Token authentication: ``baseurl`` is required (enforced by the
+            # settings validator) and is the public configuration field, so use
+            # it directly instead of reading plexapi internals.
+            if not server_settings.baseurl:
+                raise ValueError(
+                    f"Plex server '{server_settings.name}' needs a 'baseurl' "
+                    "for token authentication."
+                )
+            self.base_url: str = server_settings.baseurl
             self.plex: PlexServer = self.login(
-                server_settings.baseurl,
+                self.base_url,
                 server_settings.token.get_secret_value(),
                 None,
                 None,
                 None,
             )
         elif server_settings.password:
-            self.plex: PlexServer = self.login(
-                server_settings.baseurl,
-                None,
-                server_settings.username,
-                server_settings.password.get_secret_value(),
-                server_settings.servername,
-            )
+            # Account authentication: discover the server through the Plex
+            # account. Resolve the server's base URL through plexapi's public
+            # connection API (``MyPlexResource.preferred_connections``) instead
+            # of reading ``PlexServer``'s private ``_baseurl`` attribute.
+            try:
+                account = MyPlexAccount(
+                    server_settings.username,
+                    server_settings.password.get_secret_value(),
+                )
+                resource = account.resource(server_settings.servername)
+                connections = resource.preferred_connections()
+                if not connections:
+                    raise ValueError(
+                        f"Plex server '{server_settings.servername}' has no reachable connections"
+                    )
+                self.base_url: str = connections[0]
+                self.plex: PlexServer = PlexServer(
+                    self.base_url,
+                    resource.accessToken,
+                )
+            except Exception as e:
+                msg = f"Failed to login via plex account {server_settings.username}"
+                logger.error(f"Plex: Failed to login, {msg}, Error: {_error_reason(e)}")
+                raise
         else:
             raise ValueError(
                 f"Plex server '{server_settings.name}' needs either a 'token' or "
                 "the 'username'/'password'/'servername' triple."
             )
-
-        # plexapi exposes the effective base URL only through the private
-        # ``_baseurl`` attribute. settings.baseurl may be None on account
-        # discovery logins (resource.connect() resolves it), so cache what
-        # plexapi resolved here rather than trusting the configured field.
-        self.base_url: str = self.plex._baseurl
 
         if server_settings.account_token:
             self.admin_user: MyPlexAccount = MyPlexAccount(
@@ -263,10 +283,6 @@ class Plex:
         try:
             if base_url and token:
                 plex: PlexServer = PlexServer(base_url, token, session=self.session)
-            elif user_name and password and server_name:
-                # Login via plex account
-                account = MyPlexAccount(user_name, password)
-                plex = account.resource(server_name).connect()
             else:
                 raise ValueError("No complete plex credentials provided")
 
@@ -321,7 +337,8 @@ class Plex:
             raise
 
     def get_user_libraries(
-        self, user: MyPlexUser | MyPlexAccount,
+        self,
+        user: MyPlexUser | MyPlexAccount,
     ) -> dict[str, str]:
         """Return supported sections using this user's server access."""
         if user == self.admin_user:
@@ -597,9 +614,7 @@ class Plex:
                     if not value:
                         continue
                     candidates.extend(
-                        section.search(
-                            guid=f"{provider}://{value}", libtype=media_type
-                        )
+                        section.search(guid=f"{provider}://{value}", libtype=media_type)
                     )
                 if identifiers.title:
                     candidates.extend(
@@ -671,9 +686,7 @@ class Plex:
                         len(catalog.series),
                         expected_show.identifiers.title,
                     )
-                    matched_shows = search_matches(
-                        expected_show.identifiers, "show"
-                    )
+                    matched_shows = search_matches(expected_show.identifiers, "show")
                     expected_episodes = expected_show.episodes
                     matched_episode_count = 0
                     watched_episode_count = 0
@@ -793,7 +806,9 @@ class Plex:
                     logger.warning("Plex: Skipping non-admin account {}", user.title)
                     continue
 
-                user_name = normalize_name(user.username if user.username else user.title)
+                user_name = normalize_name(
+                    user.username if user.username else user.title
+                )
 
                 libraries = user_plex.library.sections()
 
@@ -834,7 +849,9 @@ class Plex:
 
             return users_watched
         except Exception as e:  # noqa: BLE001
-            logger.error(f"Plex: Failed to get users watched, Error: {_error_reason(e)}")
+            logger.error(
+                f"Plex: Failed to get users watched, Error: {_error_reason(e)}"
+            )
             return {}
 
     def update_user_watched(
@@ -848,9 +865,7 @@ class Plex:
         outcomes: list[WatchedWriteOutcome] = []
         target_user = normalize_name(user.username if user.username else user.title)
         target_user_id = getattr(user, "id", None)
-        target_user_id = (
-            str(target_user_id) if target_user_id is not None else None
-        )
+        target_user_id = str(target_user_id) if target_user_id is not None else None
 
         def optional_string(value: object) -> str | None:
             return str(value) if value is not None else None
@@ -1066,7 +1081,10 @@ class Plex:
                             msg = f"Plex [{self.server_settings.name}]: {plex_movie.title} as partially watched for {floor(stored_movie.status.time / 60_000)} minutes for {user.title} in {library_name}"
                             if not dryrun:
                                 try:
-                                    if stored_movie.status.played and not plex_movie.isPlayed:
+                                    if (
+                                        stored_movie.status.played
+                                        and not plex_movie.isPlayed
+                                    ):
                                         plex_movie.markWatched()
                                     plex_movie.updateTimeline(stored_movie.status.time)
                                     record_pending_sync(
@@ -1160,7 +1178,10 @@ class Plex:
                             for episode_index, stored_ep in enumerate(
                                 stored_series.episodes
                             ):
-                                if (series_index, episode_index) not in matched_episodes:
+                                if (
+                                    series_index,
+                                    episode_index,
+                                ) not in matched_episodes:
                                     add_outcome(
                                         "uncertain",
                                         stored_ep,
@@ -1326,7 +1347,10 @@ class Plex:
                                         msg = f"Plex [{self.server_settings.name}]: {plex_show.title} {plex_episode.title} as partially watched for {floor(stored_ep.status.time / 60_000)} minutes for {user.title} in {library_name}"
                                         if not dryrun:
                                             try:
-                                                if stored_ep.status.played and not plex_episode.isPlayed:
+                                                if (
+                                                    stored_ep.status.played
+                                                    and not plex_episode.isPlayed
+                                                ):
                                                     plex_episode.markWatched()
                                                 plex_episode.updateTimeline(
                                                     stored_ep.status.time
@@ -1411,7 +1435,9 @@ class Plex:
         matched: list[MyPlexUser | MyPlexAccount] = []
 
         for plex_user in self.users:
-            username_title = plex_user.username if plex_user.username else plex_user.title
+            username_title = (
+                plex_user.username if plex_user.username else plex_user.title
+            )
             if normalize_name(username_title) in candidates_normalized:
                 matched.append(plex_user)
 
@@ -1435,9 +1461,7 @@ class Plex:
             source_server, source_library, this_server
         )
 
-        normalized_titles = {
-            normalize_name(title): title for title in available_titles
-        }
+        normalized_titles = {normalize_name(title): title for title in available_titles}
         matched: list[str] = []
         for candidate in candidates:
             actual = normalized_titles.get(normalize_name(candidate))

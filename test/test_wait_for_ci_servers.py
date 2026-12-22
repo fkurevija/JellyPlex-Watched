@@ -58,7 +58,8 @@ def test_waits_for_authenticated_users_api_after_server_public_info_is_ready(
     assert request.call_count == 4
     assert request.call_args_list[1].args == ("http://localhost:8096/Users",)
     assert (
-        request.call_args_list[1].kwargs["headers"]["Authorization"]
+        request.call_args_list[1]
+        .kwargs["headers"]["Authorization"]
         .startswith("MediaBrowser , ")
     )
     assert request.call_args_list[3].args == ("http://localhost:8096/Users",)

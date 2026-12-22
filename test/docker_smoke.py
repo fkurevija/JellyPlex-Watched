@@ -118,15 +118,17 @@ def _check_non_root_startup(image: str) -> None:
         "LOG_FILE": "/tmp/jpw-non-root/log.log",
         "MARK_FILE": "/tmp/jpw-non-root/mark.log",
     }
-    startup_check = "\n".join([
-        "import os",
-        "from pathlib import Path",
-        "from src.settings import load_settings",
-        "settings = load_settings()",
-        f"assert os.geteuid() == {container_uid}",
-        "assert len(settings.all_servers) == 2",
-        "assert not Path('/app/config/config.yaml').exists()",
-    ])
+    startup_check = "\n".join(
+        [
+            "import os",
+            "from pathlib import Path",
+            "from src.settings import load_settings",
+            "settings = load_settings()",
+            f"assert os.geteuid() == {container_uid}",
+            "assert len(settings.all_servers) == 2",
+            "assert not Path('/app/config/config.yaml').exists()",
+        ]
+    )
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".env") as env:
         env.write("".join(f"{name}={value}\n" for name, value in values.items()))
         env.flush()
@@ -136,9 +138,14 @@ def _check_non_root_startup(image: str) -> None:
         for source in ("environment", "dotenv"):
             for read_only in (False, True):
                 arguments = [
-                    "run", "--rm", "--user", f"{container_uid}:{container_gid}",
-                    "--tmpfs", "/tmp:rw,mode=1777",
-                    "--env", "YAML_FILE=/app/config/config.yaml",
+                    "run",
+                    "--rm",
+                    "--user",
+                    f"{container_uid}:{container_gid}",
+                    "--tmpfs",
+                    "/tmp:rw,mode=1777",
+                    "--env",
+                    "YAML_FILE=/app/config/config.yaml",
                 ]
                 if read_only:
                     arguments.append("--read-only")
@@ -147,16 +154,21 @@ def _check_non_root_startup(image: str) -> None:
                     for name, value in values.items():
                         arguments.extend(["--env", f"{name}={value}"])
                 else:
-                    arguments.extend([
-                        "--env", "ENV_FILE=/app/.env",
-                        "--volume", f"{env.name}:/app/.env:ro",
-                    ])
+                    arguments.extend(
+                        [
+                            "--env",
+                            "ENV_FILE=/app/.env",
+                            "--volume",
+                            f"{env.name}:/app/.env:ro",
+                        ]
+                    )
                 arguments.extend([image, "python", "-c", startup_check])
                 result = _docker(arguments, capture_output=True)
                 if result.returncode:
                     raise RuntimeError(
                         f"non-root startup failed ({source}, read_only={read_only}):\n"
-                        + result.stdout + result.stderr
+                        + result.stdout
+                        + result.stderr
                     )
 
 
@@ -197,7 +209,9 @@ def _check_invalid_configuration(image: str) -> None:
     if result.returncode == 0:
         raise RuntimeError("invalid one-server configuration unexpectedly succeeded")
     if "At least two servers" not in output:
-        raise RuntimeError("startup failure did not identify the minimum topology error")
+        raise RuntimeError(
+            "startup failure did not identify the minimum topology error"
+        )
     if "docker-smoke-secret" in output:
         raise RuntimeError("startup failure exposed the synthetic credential")
 

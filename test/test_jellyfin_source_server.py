@@ -13,6 +13,7 @@ from src.jellyfin_emby import JellyfinEmby
 
 def _adapter(name: str) -> JellyfinEmby:
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings_override(dryrun=False)
     adapter.server_settings = SimpleNamespace(name=name)
     adapter.server_type = "Jellyfin"

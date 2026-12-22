@@ -30,7 +30,9 @@ def test_default_settings_search_is_unbounded_zero_arg() -> None:
     assert section.calls == [{}]
 
 
-def test_page_size_visits_every_item_without_truncation_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_page_size_visits_every_item_without_truncation_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     log = Mock()
     monkeypatch.setattr(plex_module, "logger", log)
     section = _PagedSection(1500)

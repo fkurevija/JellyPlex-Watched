@@ -110,9 +110,9 @@ def test_migration_is_idempotent(
 
     initialize_watched_state_db(_env(db_path, legacy_path))
     with sqlite3.connect(db_path) as connection:
-        first_count = connection.execute(
-            "SELECT COUNT(*) FROM media_state"
-        ).fetchone()[0]
+        first_count = connection.execute("SELECT COUNT(*) FROM media_state").fetchone()[
+            0
+        ]
 
     # A second migration run must not duplicate or error on the already-migrated
     # legacy rows; the metadata flag short-circuits the migration.
@@ -171,7 +171,6 @@ def test_migrated_watched_row_is_detected(
     initialize_watched_state_db(_env(db_path, legacy_path))
 
     assert was_previously_watched(item, _env(db_path)) is True
-
 
 
 def _seed_v2_with_state(

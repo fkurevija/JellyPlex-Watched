@@ -38,9 +38,7 @@ def _clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_sample_configuration_validates_without_server_connections() -> None:
-    sample = yaml.safe_load(
-        (ROOT / "sample.config.yaml").read_text(encoding="utf-8")
-    )
+    sample = yaml.safe_load((ROOT / "sample.config.yaml").read_text(encoding="utf-8"))
 
     settings = AppSettings.model_validate(sample)
 

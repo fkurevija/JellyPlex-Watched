@@ -19,7 +19,9 @@ def test_error_reason_exposes_only_the_exception_class() -> None:
     assert "secret" not in plex_module._error_reason(error)
 
 
-def test_login_failure_logs_error_type_not_message(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_login_failure_logs_error_type_not_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     log = Mock()
     monkeypatch.setattr(plex_module, "logger", log)
 
@@ -27,11 +29,24 @@ def test_login_failure_logs_error_type_not_message(monkeypatch: pytest.MonkeyPat
         raise _SensitiveError("password=hunter2 for user alice")
 
     monkeypatch.setattr(plex_module, "MyPlexAccount", fail)
+
+    password = Mock()
+    password.get_secret_value.return_value = "hunter2"
+    server_settings = SimpleNamespace(
+        token=None,
+        password=password,
+        username="alice",
+        servername="plex-main",
+        ssl_bypass=False,
+        account_token=None,
+        baseurl=None,
+    )
     adapter = object.__new__(plex_module.Plex)
+    adapter._env = {}
     adapter.session = Mock()
 
     with pytest.raises(_SensitiveError):
-        adapter.login(None, None, "alice", "hunter2", "plex-main")
+        plex_module.Plex.__init__(adapter, Mock(), server_settings)
 
     logged = " ".join(str(call) for call in log.error.call_args_list)
     assert "_SensitiveError" in logged
@@ -39,10 +54,13 @@ def test_login_failure_logs_error_type_not_message(monkeypatch: pytest.MonkeyPat
     assert "password=" not in logged
 
 
-def test_get_watched_failure_logs_error_type_not_message(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_watched_failure_logs_error_type_not_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     log = Mock()
     monkeypatch.setattr(plex_module, "logger", log)
     adapter = object.__new__(plex_module.Plex)
+    adapter._env = {}
     user = SimpleNamespace(username="alice", title="alice")
     adapter.admin_user = user
     adapter.plex = Mock()

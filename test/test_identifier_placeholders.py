@@ -2,8 +2,12 @@ from src.watched import MediaIdentifiers, check_same_identifiers, media_identifi
 
 
 def test_placeholder_provider_ids_are_not_identity_evidence():
-    first = MediaIdentifiers(title="Episode 1", locations=("Show - S01E01.mkv",), tvdb_id="0", imdb_id="tt1")
-    second = MediaIdentifiers(title="Episode 2", locations=("Show - S01E02.mkv",), tvdb_id="0", imdb_id="tt2")
+    first = MediaIdentifiers(
+        title="Episode 1", locations=("Show - S01E01.mkv",), tvdb_id="0", imdb_id="tt1"
+    )
+    second = MediaIdentifiers(
+        title="Episode 2", locations=("Show - S01E02.mkv",), tvdb_id="0", imdb_id="tt2"
+    )
 
     assert ("tvdb", "0") not in media_identifier_keys(first)
     assert not check_same_identifiers(first, second)

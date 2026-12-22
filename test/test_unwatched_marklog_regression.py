@@ -31,6 +31,7 @@ def test_unwatched_episode_write_does_not_add_marklog_entry(
         mark_file=tmp_path / "mark.log",
     )
     adapter = object.__new__(JellyfinEmby)
+    adapter._env = {}
     adapter.app_settings = settings
     adapter.server_settings = SimpleNamespace(name="jellyfin-test")
     adapter.server_type = "Jellyfin"
