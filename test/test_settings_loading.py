@@ -1131,12 +1131,12 @@ def test_legacy_plex_account_discovery_without_baseurl(
         )
         assert settings.plex[0].baseurl is None
 
-    server = Mock(httpuri="http://discovered-plex")
-    server.myPlexAccount.return_value.users.return_value = []
     account = Mock()
-    account.resource.return_value.preferred_connections.return_value = [server]
+    account.resource.return_value.preferred_connections.return_value = ["http://discovered-plex"]
     login = Mock(return_value=account)
     monkeypatch.setattr("src.plex.MyPlexAccount", login)
+    server = Mock()
+    server.myPlexAccount.return_value.users.return_value = []
     direct_login = Mock(return_value=server)
     monkeypatch.setattr("src.plex.PlexServer", direct_login)
 
@@ -1189,15 +1189,12 @@ def test_legacy_independent_plex_auth_lists_load_and_migrate(
         assert loaded.should_sync_server("plex-2", "plex-1")
 
     direct_server = Mock(_baseurl="http://direct-plex")
-    account_server = Mock(httpuri="http://discovered-plex")
-    for server in (direct_server, account_server):
-        server.myPlexAccount.return_value.users.return_value = []
-    direct_login = Mock(return_value=direct_server)
-    monkeypatch.setattr("src.plex.PlexServer", direct_login)
     account = Mock()
-    account.resource.return_value.preferred_connections.return_value = [account_server]
+    account.resource.return_value.preferred_connections.return_value = ["http://discovered-plex"]
     account_login = Mock(return_value=account)
     monkeypatch.setattr("src.plex.MyPlexAccount", account_login)
+    direct_login = Mock(return_value=direct_server)
+    monkeypatch.setattr("src.plex.PlexServer", direct_login)
 
     connections = [Plex(settings, config) for config in settings.plex]
 

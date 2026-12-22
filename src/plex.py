@@ -244,7 +244,7 @@ class Plex:
                     raise ValueError(
                         f"Plex server '{server_settings.servername}' has no reachable connections"
                     )
-                self.base_url: str = connections[0].httpuri
+                self.base_url: str = connections[0]
                 self.plex: PlexServer = PlexServer(
                     self.base_url,
                     resource.accessToken,
